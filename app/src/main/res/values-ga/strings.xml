@@ -3,7 +3,9 @@
     strings.xml (Irish / Gaeilge)
     Irish translation of values/strings.xml. Used automatically when the device language is Irish.
     Entries marked CHECK are ones the AI was less sure of; to be confirmed by a fluent speaker.
-    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a, P9) in report
+    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a, P9, P11) in report
+    P11 review: every key matches values/strings.xml; two wordings improved (marked CHECK).
+    No plurals needed (no string contains a count).
 -->
 <resources>
     <!-- Bottom navigation tabs -->
@@ -15,8 +17,8 @@
     <string name="title_add_film">Cuir scannán leis</string>
     <string name="title_add_to_watchlist">Cuir leis an liosta féachana</string>
     <string name="title_edit_film">Cuir an scannán in eagar</string>
-    <!-- CHECK: "Marcáil mar feicthe" (mark as seen) -->
-    <string name="title_mark_watched">Marcáil mar feicthe</string>
+    <!-- CHECK: "Marcáil mar fheicthe" (mark as seen). P11: lenited after "mar" (was "mar feicthe") -->
+    <string name="title_mark_watched">Marcáil mar fheicthe</string>
 
     <!-- Film Detail -->
     <string name="title_film_detail">Sonraí an scannáin</string>
@@ -61,7 +63,8 @@
     <string name="action_ok">OK</string>
     <string name="action_cancel">Cealaigh</string>
     <string name="cd_choose_date">Roghnaigh dáta</string>
-    <string name="error_title_required">Tá teideal riachtanach</string>
+    <!-- CHECK: "Tá teideal ag teastáil" (a title is needed). P11: more natural than "Tá teideal riachtanach" -->
+    <string name="error_title_required">Tá teideal ag teastáil</string>
     <string name="error_year_invalid">Cuir isteach bliain idir %1$d agus %2$d</string>
     <string name="error_rating_required">Roghnaigh rátáil chun scannán a chonaic tú a shábháil</string>
 
@@ -107,4 +110,8 @@
     <!-- CHECK: "Roghnaigh ceann dom" (choose one for me) -->
     <string name="action_pick_for_me">Roghnaigh ceann dom</string>
     <string name="watchlist_pick_empty">Cuir scannáin le do liosta féachana ar dtús</string>
+
+    <!-- TalkBack click labels: "Tapáil faoi dhó chun …" (P11) -->
+    <string name="action_open_details">na sonraí a oscailt</string>
+    <string name="action_choose_film">an scannán seo a roghnú</string>
 </resources>

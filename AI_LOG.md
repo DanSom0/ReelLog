@@ -662,3 +662,41 @@ strings. No other changes. Build passed.
 - Created 10 icons in Vector Asset Studio (ic_add, ic_arrow_back with auto-mirroring, ic_calendar, ic_delete, ic_diary, ic_edit, ic_empty_diary, ic_empty_watchlist, ic_star, ic_watchlist), replacing the generated placeholders under the same names. Kept 5 placeholders where no matching icon was available in my Vector Asset Studio icon set (recorded in DESIGN_CHANGES.md).
 - Recovered drawables that were accidentally deleted while replacing icons, using git restore, so the launcher icon and remaining placeholders came back without losing the new icons.
 - Tested on my phone in light and dark mode: colours switch with the system setting and all icons stay visible, because Compose tints them from the theme.
+
+---
+
+## P11 — Accessibility, animations and Irish translation
+
+**Prompt:**
+> **P11** | Accessibility + animations + complete Irish translation pass.
+
+> - Meaningful animations: `AnimatedVisibility` for search results/empty states, `animateItem()` in the lists, a shared-element or crossfade transition from list poster to Detail poster if it stays simple.
+> - Accessibility: `contentDescription` on all images/icons (decorative ones null), headings marked with `semantics { heading() }`, 48dp targets, works at 200% font scale, contrast from Theme Builder, merged semantics on list rows so TalkBack reads a row as one item.
+> - Irish (`values-ga`) complete for every string, including plurals and content descriptions. Use natural Irish; flag any phrase you're unsure of so I can check it.
+
+**Summary of output:**
+- **Accessibility:**
+  - `semantics { heading() }` on all screen titles, the Detail film title and the empty-state titles.
+  - `PosterImage` takes an explicit `contentDescription`: the film title on the Detail poster, `null` in rows,
+    search results and the film card, where the title is already text (avoids TalkBack reading it twice).
+  - `onClickLabel` on list rows ("open details") and search results ("choose this film").
+  - Polite live regions on "No films found" and "Can't reach TMDB".
+- **Animations:**
+  - `animateItem()` on Diary and Watchlist rows.
+  - `AnimatedVisibility` fade for empty states, and expand for the manual and personal fields in Add/Edit.
+  - `AnimatedContent` (keyed by state type) for the search states.
+  - An explicit 300ms cross-fade on the `NavHost`. Shared-element poster transition skipped as not "simple"
+    (reason in DESIGN_CHANGES).
+- **Irish:** every key present in both languages; two wordings improved (`CHECK`); new click-label strings.
+  No plurals needed (no counted strings).
+- Build and lint: passed with no warnings from the new code; EN and GA string keys match.
+
+**Files touched:** `ui/components/PosterImage.kt`, `ui/components/EmptyState.kt`, `ui/screens/DiaryScreen.kt`,
+`ui/screens/WatchlistScreen.kt`, `ui/screens/FilmDetailScreen.kt`, `ui/screens/AddEditFilmScreen.kt`,
+`MainActivity.kt`, `res/values/strings.xml`, `res/values-ga/strings.xml`, `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+**My changes:**
+
+- Tested "Rating: X out of 5" and can be adjusted.
+- Tested at the largest font size: text wraps and nothing is cut off.
+- Reviewed the Irish strings marked CHECK in values-ga/

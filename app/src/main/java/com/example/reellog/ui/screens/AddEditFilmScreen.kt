@@ -11,9 +11,17 @@
 //  - Save sits in a fixed bottom bar, always visible, enabled only when the form is valid.
 // Back with unsaved changes asks "Discard changes?".
 // Form state lives in FilmViewModel and search state in SearchViewModel; this file only draws them and sends events.
-// Reference: GenAI see prompt (P5, P7, P8, P8a) in report
+// P11: title is a heading; manual and personal fields animate in (AnimatedVisibility); search states
+// cross-fade (AnimatedContent) and "No films found" / offline messages are announced by TalkBack.
+// Reference: GenAI see prompt (P5, P7, P8, P8a, P11) in report
 package com.example.reellog.ui.screens
 
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,7 +146,7 @@ fun AddEditFilmScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(titleRes)) },
+                title = { Text(stringResource(titleRes), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = requestBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.cd_back))
@@ -223,38 +231,45 @@ private fun FilmForm(
             FilmCard(form = form, onChangeFilm = onChangeFilm)
         } else {
             searchSection?.invoke()
-            if (form.isManualEntry) ManualFilmFields(form = form, onChange = onChange)
+            AnimatedVisibility(visible = form.isManualEntry) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ManualFilmFields(form = form, onChange = onChange)
+                }
+            }
         }
 
-        if (form.hasFilm) {
-            // Watched-only fields are hidden in watchlist mode.
-            if (!form.isWatchlistMode) {
-                WatchedDateField(
-                    dateMillis = form.watchedDate,
-                    onDateChange = { date -> onChange { it.copy(watchedDate = date) } }
-                )
-                VenueDropdown(
-                    selected = form.watchedAt,
-                    onSelect = { venue -> onChange { it.copy(watchedAt = venue) } }
-                )
-                RatingInput(
-                    rating = form.rating,
-                    onRatingChange = { rating -> onChange { it.copy(rating = rating) } }
-                )
-                RewatchSwitch(
-                    checked = form.isRewatch,
-                    onCheckedChange = { checked -> onChange { it.copy(isRewatch = checked) } }
+        // Personal fields slide in once there's a film (P11: AnimatedVisibility).
+        AnimatedVisibility(visible = form.hasFilm) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Watched-only fields are hidden in watchlist mode.
+                if (!form.isWatchlistMode) {
+                    WatchedDateField(
+                        dateMillis = form.watchedDate,
+                        onDateChange = { date -> onChange { it.copy(watchedDate = date) } }
+                    )
+                    VenueDropdown(
+                        selected = form.watchedAt,
+                        onSelect = { venue -> onChange { it.copy(watchedAt = venue) } }
+                    )
+                    RatingInput(
+                        rating = form.rating,
+                        onRatingChange = { rating -> onChange { it.copy(rating = rating) } }
+                    )
+                    RewatchSwitch(
+                        checked = form.isRewatch,
+                        onCheckedChange = { checked -> onChange { it.copy(isRewatch = checked) } }
+                    )
+                }
+
+                OutlinedTextField(
+                    value = form.notes,
+                    onValueChange = { text -> onChange { it.copy(notes = text) } },
+                    label = { Text(stringResource(R.string.label_notes)) },
+                    minLines = 3,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-
-            OutlinedTextField(
-                value = form.notes,
-                onValueChange = { text -> onChange { it.copy(notes = text) } },
-                label = { Text(stringResource(R.string.label_notes)) },
-                minLines = 3,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }
@@ -270,7 +285,7 @@ private fun FilmCard(form: FilmFormState, onChangeFilm: (() -> Unit)?) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 PosterImage(
                     posterPath = form.posterPath,
-                    title = form.title,
+                    contentDescription = null,   // decorative: the title is right next to it
                     modifier = Modifier.width(96.dp).aspectRatio(2f / 3f)
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -509,27 +524,36 @@ private fun TmdbSearchSection(
             modifier = Modifier.fillMaxWidth()
         )
 
-        when (state) {
-            SearchUiState.Idle -> Unit
-            SearchUiState.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            SearchUiState.Empty -> Text(
-                text = stringResource(R.string.search_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SearchUiState.Error -> Text(
-                text = stringResource(R.string.search_error),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
-            is SearchUiState.Success -> state.results.take(MAX_SEARCH_RESULTS).forEach { result ->
-                SearchResultRow(
-                    result = result,
-                    onClick = {
-                        focusManager.clearFocus()   // hide the keyboard
-                        onResultClick(result)
+        // AnimatedContent cross-fades between search states and animates the height change (P11).
+        // contentKey = the state's type, so new results while typing update in place instead of re-fading.
+        AnimatedContent(targetState = state, contentKey = { it::class }, label = "search state") { current ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (current) {
+                    SearchUiState.Idle -> Unit
+                    SearchUiState.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    // liveRegion: TalkBack announces these messages when they appear, without moving focus.
+                    SearchUiState.Empty -> Text(
+                        text = stringResource(R.string.search_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                    SearchUiState.Error -> Text(
+                        text = stringResource(R.string.search_error),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                    is SearchUiState.Success -> current.results.take(MAX_SEARCH_RESULTS).forEach { result ->
+                        SearchResultRow(
+                            result = result,
+                            onClick = {
+                                focusManager.clearFocus()   // hide the keyboard
+                                onResultClick(result)
+                            }
+                        )
                     }
-                )
+                }
             }
         }
 
@@ -545,11 +569,12 @@ private fun TmdbSearchSection(
 @Composable
 private fun SearchResultRow(result: TmdbMovieDto, onClick: () -> Unit) {
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
+        // TalkBack: "Dune, 2021, Double-tap to choose this film" (P11)
+        modifier = Modifier.clickable(onClickLabel = stringResource(R.string.action_choose_film), onClick = onClick),
         leadingContent = {
             PosterImage(
                 posterPath = result.posterPath,
-                title = result.title,
+                contentDescription = null,   // decorative: the title is read from the headline
                 modifier = Modifier.size(width = 40.dp, height = 60.dp)
             )
         },

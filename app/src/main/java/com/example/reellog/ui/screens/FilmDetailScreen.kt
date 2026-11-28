@@ -4,9 +4,12 @@
 // Top bar: Back, Edit, and Delete (asks for confirmation in an AlertDialog, then DELETEs and goes back).
 // The film is read live from Room through FilmViewModel, so changes made in Edit show on return.
 // The rating is shown with the StarRating component (P7); the poster is loaded with Coil (P8).
-// Reference: GenAI see prompt (P6, P7, P8) in report
+// P11: the screen title and film title are headings; the poster's contentDescription is the film title.
+// Reference: GenAI see prompt (P6, P7, P8, P11) in report
 package com.example.reellog.ui.screens
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -75,7 +78,7 @@ fun FilmDetailScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.title_film_detail)) },
+                title = { Text(stringResource(R.string.title_film_detail), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.cd_back))
@@ -141,7 +144,7 @@ private fun FilmDetails(film: Film, onMarkWatched: () -> Unit, modifier: Modifie
         // Large poster, centred (a placeholder for films added manually).
         PosterImage(
             posterPath = film.posterPath,
-            title = film.title,
+            contentDescription = film.title,   // the main poster image: TalkBack reads the film title
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .width(180.dp)
@@ -150,7 +153,8 @@ private fun FilmDetails(film: Film, onMarkWatched: () -> Unit, modifier: Modifie
 
         Text(
             text = film.releaseYear?.let { stringResource(R.string.title_with_year, film.title, it) } ?: film.title,
-            style = MaterialTheme.typography.headlineSmall
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() }
         )
 
         if (film.status == FilmStatus.WATCHED) {

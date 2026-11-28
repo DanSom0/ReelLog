@@ -3,9 +3,13 @@
 // and the NavHost that swaps between the four screens.
 // The bottom bar is shown only on the two tab screens (Diary, Watchlist) and hidden on
 // Add/Edit and Detail.
-// Reference: GenAI see prompt (P3, P6) in report
+// P11: screens cross-fade (300 ms) when navigating.
+// Reference: GenAI see prompt (P3, P6, P11) in report
 package com.example.reellog
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -56,6 +60,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** Length of the cross-fade between screens. */
+private const val SCREEN_FADE_MILLIS = 300
 
 /** One tab in the bottom bar: where it goes, its label and its icon. */
 private data class TopLevelTab(
@@ -108,7 +115,12 @@ fun ReelLogNavApp() {
             // bottom system-bar padding a second time.
             modifier = Modifier
                 .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .consumeWindowInsets(innerPadding),
+            // Short cross-fade between screens (e.g. list -> Detail), instead of the 700 ms default (P11).
+            enterTransition = { fadeIn(tween(SCREEN_FADE_MILLIS)) },
+            exitTransition = { fadeOut(tween(SCREEN_FADE_MILLIS)) },
+            popEnterTransition = { fadeIn(tween(SCREEN_FADE_MILLIS)) },
+            popExitTransition = { fadeOut(tween(SCREEN_FADE_MILLIS)) }
         ) {
             composable<DiaryRoute> {
                 DiaryScreen(

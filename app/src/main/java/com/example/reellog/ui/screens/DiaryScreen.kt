@@ -5,9 +5,16 @@
 // Shows an empty state when there are no watched films.
 // The screen only reads state from FilmViewModel and reports events upwards; it never touches the database.
 // Posters are loaded with Coil via PosterImage (P8).
-// Reference: GenAI see prompt (P4, P7, P8) in report
+// P11: heading on the title, animateItem() rows, fading empty state, decorative row posters.
+// Reference: GenAI see prompt (P4, P7, P8, P11) in report
 package com.example.reellog.ui.screens
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -82,7 +89,7 @@ fun DiaryScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_diary)) }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_diary), modifier = Modifier.semantics { heading() }) }) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddFilm) {
@@ -91,21 +98,28 @@ fun DiaryScreen(
         }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            when {
-                // Until Room's first result arrives, draw nothing (avoids an empty-state flash).
-                uiState.isLoading -> Unit
-                uiState.films.isEmpty() -> EmptyState(
-                    illustrationRes = R.drawable.ic_empty_diary,
-                    titleRes = R.string.diary_empty_title,
-                    messageRes = R.string.diary_empty_message
-                )
-                else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    // key = id lets Compose keep track of each row when the list changes.
-                    items(uiState.films, key = { it.id }) { film ->
-                        SwipeFilmRow(onDelete = { deleteWithUndo(film) }) {
-                            DiaryRow(film = film, onClick = { onFilmClick(film.id) })
+            // Until Room's first result arrives, draw nothing (avoids an empty-state flash).
+            if (!uiState.isLoading) {
+                // The empty state fades in when the last film is deleted, and out when one is added (P11).
+                AnimatedVisibility(visible = uiState.films.isEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                    EmptyState(
+                        illustrationRes = R.drawable.ic_empty_diary,
+                        titleRes = R.string.diary_empty_title,
+                        messageRes = R.string.diary_empty_message
+                    )
+                }
+                if (uiState.films.isNotEmpty()) {
+                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        // key = id lets Compose keep track of each row when the list changes.
+                        items(uiState.films, key = { it.id }) { film ->
+                            // animateItem(): rows fade in/out and slide into place on insert, delete and Undo (P11).
+                            Column(modifier = Modifier.animateItem()) {
+                                SwipeFilmRow(onDelete = { deleteWithUndo(film) }) {
+                                    DiaryRow(film = film, onClick = { onFilmClick(film.id) })
+                                }
+                                HorizontalDivider()
+                            }
                         }
-                        HorizontalDivider()
                     }
                 }
             }
@@ -124,12 +138,14 @@ private fun DiaryRow(film: Film, onClick: () -> Unit) {
         else -> date ?: venue
     }
 
+    // clickable merges the row into one TalkBack item ("Dune, 28 Nov 2026 · Cinema, Rating: 4 out of 5"),
+    // and onClickLabel makes TalkBack say "Double-tap to open details" (P11).
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clickable(onClickLabel = stringResource(R.string.action_open_details), onClick = onClick),
         leadingContent = {
             PosterImage(
                 posterPath = film.posterPath,
-                title = film.title,
+                contentDescription = null,   // decorative here: the title is read from the headline
                 modifier = Modifier.size(width = 48.dp, height = 72.dp)
             )
         },

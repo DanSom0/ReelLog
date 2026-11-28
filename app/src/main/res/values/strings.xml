@@ -2,7 +2,9 @@
 <!--
     strings.xml (English, default)
     All user-facing text in ReelLog. The Irish translation of every entry is in values-ga/strings.xml.
-    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a, P9) in report
+    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a, P9, P11) in report
+    No string contains a count of things, so no <plurals> are needed (if one is added, Irish needs
+    the one/two/few/many/other forms).
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">ReelLog</string>
@@ -101,4 +103,8 @@
     <string name="shake_hint">Shake to pick a film</string>
     <string name="action_pick_for_me">Pick for me</string>
     <string name="watchlist_pick_empty">Add films to your watchlist first</string>
+
+    <!-- TalkBack click labels: "Double-tap to …" (P11) -->
+    <string name="action_open_details">open details</string>
+    <string name="action_choose_film">choose this film</string>
 </resources>

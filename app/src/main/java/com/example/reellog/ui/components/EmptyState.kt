@@ -1,9 +1,11 @@
 // EmptyState.kt
 // Reusable "nothing here yet" view: a vector illustration, a title and a hint, centred on screen.
-// Used by the Diary and Watchlist when their lists are empty.
-// Reference: GenAI see prompt (P4) in report
+// Used by the Diary and Watchlist when their lists are empty. The title is marked as a heading (P11).
+// Reference: GenAI see prompt (P4, P11) in report
 package com.example.reellog.ui.components
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +51,8 @@ fun EmptyState(
         Text(
             text = stringResource(titleRes),
             style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }   // TalkBack users can jump between headings
         )
         Spacer(Modifier.height(8.dp))
         Text(

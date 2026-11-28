@@ -306,6 +306,48 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 
 ---
 
+## P11
+
+### Accessibility
+- **Headings:** every screen title, the Detail film title and the empty-state titles use
+  `semantics { heading() }`, so TalkBack users can jump between them.
+- **Posters:** the design says a poster's `contentDescription` is the film title. That's kept for the large
+  Detail poster. Small posters in list rows, search results and the Add/Edit film card are now decorative
+  (`null`), because the title is shown as text right next to them. Otherwise, with the row's merged semantics,
+  TalkBack would read the title twice ("Dune, Dune (2021), …").
+- **Rows:** `clickable` already merges each row into one TalkBack item. Added `onClickLabel`, so TalkBack
+  says "Double-tap to open details" (lists) or "Double-tap to choose this film" (search).
+- **Search messages:** "No films found" and "Can't reach TMDB" are polite live regions, so TalkBack
+  announces them when they appear, without moving focus away from the search box.
+- Already in place from earlier phases: 48dp touch targets (IconButtons, StarRating boxes, Material
+  buttons); StarRating's "Rating: 3.5 out of 5" with adjust actions; the swipe-delete custom action; every
+  icon either labelled or decorative (`null`). Contrast comes from the Theme Builder scheme. At 200% font
+  size, text wraps rather than clipping (no fixed heights on text; weighted rows such as the Watchlist banner).
+
+### Animations
+- `Modifier.animateItem()` on Diary and Watchlist rows: rows fade and slide into place on insert, delete
+  and Undo.
+- `AnimatedVisibility` (fade) for both empty states, e.g. after deleting the last film.
+- `AnimatedVisibility` (expand/shrink) for the Add/Edit manual fields and personal fields when they appear.
+- Search states use `AnimatedContent` (AnimatedVisibility's sibling for swapping between contents):
+  Loading → results/"No films found"/offline message cross-fade and the height animates. Keyed by state type,
+  so new results while typing update in place.
+- **Screen transitions:** an explicit 300ms cross-fade in the `NavHost` (Navigation's default is 700ms).
+  The design's shared-element poster transition was **not** done, because it would mean passing two
+  animation scopes through every list and Detail composable. The prompt allowed it only "if it stays simple",
+  so the cross-fade is the transition from list to Detail.
+- All Compose animations follow the system "Remove animations" / animator-duration setting automatically.
+
+### Irish translation pass
+- Every key in `values/strings.xml` is in `values-ga/strings.xml`, including all content descriptions and
+  the new TalkBack click labels.
+- Two wordings improved (still marked `CHECK`): "Marcáil mar **fheicthe**" (lenition after *mar*), and
+  "Tá teideal ag teastáil" instead of "Tá teideal riachtanach".
+- No plurals are needed: no string contains a count. Irish has five plural forms (one/two/few/many/other)
+  if a counted string is added later.
+
+---
+
 ## Placeholder drawables to replace (Vector Asset Studio, P10)
 
 Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a

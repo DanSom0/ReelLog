@@ -6,9 +6,15 @@
 // The ShakeDetector only runs while this screen is resumed (DisposableEffect + lifecycle observer).
 // Empty watchlist -> snackbar "Add films to your watchlist first". No accelerometer -> no shake hint,
 // just the "Pick for me" button.
-// Reference: GenAI see prompt (P4, P8, P9) in report
+// P11: heading on the title, animateItem() rows, fading empty state, decorative row posters.
+// Reference: GenAI see prompt (P4, P8, P9, P11) in report
 package com.example.reellog.ui.screens
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -116,7 +122,7 @@ fun WatchlistScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_watchlist)) }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_watchlist), modifier = Modifier.semantics { heading() }) }) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddFilm) {
@@ -125,22 +131,27 @@ fun WatchlistScreen(
         }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            when {
-                uiState.isLoading -> Unit
-                uiState.films.isEmpty() -> EmptyState(
-                    illustrationRes = R.drawable.ic_empty_watchlist,
-                    titleRes = R.string.watchlist_empty_title,
-                    messageRes = R.string.watchlist_empty_message
-                )
-                else -> Column(modifier = Modifier.fillMaxSize()) {
-                    PickBanner(
-                        showShakeHint = shakeDetector.isAvailable,
-                        onPickForMe = ::pickRandomFilm
+            if (!uiState.isLoading) {
+                AnimatedVisibility(visible = uiState.films.isEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                    EmptyState(
+                        illustrationRes = R.drawable.ic_empty_watchlist,
+                        titleRes = R.string.watchlist_empty_title,
+                        messageRes = R.string.watchlist_empty_message
                     )
-                    LazyColumn(modifier = Modifier.weight(1f)) {
-                        items(uiState.films, key = { it.id }) { film ->
-                            WatchlistRow(film = film, onClick = { onFilmClick(film.id) })
-                            HorizontalDivider()
+                }
+                if (uiState.films.isNotEmpty()) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        PickBanner(
+                            showShakeHint = shakeDetector.isAvailable,
+                            onPickForMe = ::pickRandomFilm
+                        )
+                        LazyColumn(modifier = Modifier.weight(1f)) {
+                            items(uiState.films, key = { it.id }) { film ->
+                                Column(modifier = Modifier.animateItem()) {
+                                    WatchlistRow(film = film, onClick = { onFilmClick(film.id) })
+                                    HorizontalDivider()
+                                }
+                            }
                         }
                     }
                 }
@@ -184,11 +195,11 @@ private fun WatchlistRow(film: Film, onClick: () -> Unit) {
     val title = film.releaseYear?.let { stringResource(R.string.title_with_year, film.title, it) } ?: film.title
 
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clickable(onClickLabel = stringResource(R.string.action_open_details), onClick = onClick),
         leadingContent = {
             PosterImage(
                 posterPath = film.posterPath,
-                title = film.title,
+                contentDescription = null,   // decorative here: the title is read from the headline
                 modifier = Modifier.size(width = 48.dp, height = 72.dp)
             )
         },

@@ -1,0 +1,48 @@
+# Design Changes — ReelLog
+
+Places where the implementation differs from (or adds detail to) the design document, and why.
+
+---
+
+## P1
+
+### Library versions chosen to work with Kotlin 2.2.10
+
+**The constraint.** The project uses Kotlin **2.2.10**, the version AGP 9.2.1's built-in Kotlin support
+uses. The brief fixes it, so it cannot be raised. A Kotlin compiler can read libraries built with its own
+version or one minor version newer: Kotlin 2.2 can read 2.3 libraries but not 2.4 ones. Libraries that
+require a newer kotlin-stdlib also pull that newer standard library into the build, so the standard
+library would no longer match the compiler. So for each library I used the newest stable release whose
+published POM / Gradle module file requires kotlin-stdlib **2.2.x or older**. I checked this on Google
+Maven and Maven Central on 2026-11-28.
+
+| Library | Newest stable | Built with / requires | Used | Why |
+|---|---|---|---|---|
+| Coil 3 | 3.6.3 | 3.5+ → Kotlin 2.4; 3.4 → 2.3.10 | **3.3.0** (Kotlin 2.2.0) | 3.5+ cannot be read by Kotlin 2.2; 3.4 would pull in a 2.3 standard library |
+| kotlinx-serialization-json | 1.13.0 | 1.12+ → 2.4.10; 1.11 → 2.3.20; 1.10 → 2.3.0 | **1.9.0** (Kotlin 2.2.0) | Same as Coil. The serialization runtime also has to match the serialization compiler plugin, which ships with Kotlin 2.2.10 |
+| Room | 3.0.3 (`androidx.room3`) / 2.8.5 (`androidx.room`) | room3-compiler → 2.3.20; Room 2.8.5 → 2.1.20 | **2.8.5** | See below |
+
+The lost features don't matter for ReelLog: Coil 3.3 already has the Compose `AsyncImage`, placeholders
+and memory + disk caching, and serialization 1.9 covers everything needed for TMDB JSON and
+`@Serializable` navigation routes. If the project moves to Kotlin 2.3+ later, these can be upgraded in
+`libs.versions.toml` alone.
+
+### Room 2 (androidx.room 2.8.5), not Room 3
+- **Design:** Room at the latest stable version.
+- **Implementation:** `androidx.room:room-runtime:2.8.5`, the latest stable release of Room 2.
+- **Why:**
+  1. **Kotlin version:** Room 3's compiler (`room3-compiler` 3.0.3) is built against Kotlin 2.3.20.
+     Room 2.8.5 is built against 2.1.20, which works with Kotlin 2.2.10 and KSP 2.3.14 with no
+     version gap.
+  2. **A different library, not an upgrade:** Room 3 is published under a new group and package
+     (`androidx.room3`). It has a different API: DAOs must be `suspend` or `Flow`, a SQLite driver must
+     be configured, and the SupportSQLite APIs are gone. Using it would change the planned DAO and
+     database code.
+  3. **Easier to explain:** Room 2 matches the module labs and most Android documentation, so I can
+     explain every line in the viva.
+  - Room 2.8.5 is the newest stable release of the `androidx.room` library, and it supports everything
+    the design needs (entity, `Flow` queries, `@Insert` / `@Update` / `@Delete`, KSP).
+
+### TMDB API key exposed in P1 (planned for P8)
+- `BuildConfig.TMDB_API_KEY` is set up in the Gradle phase because it is build configuration. If the key
+  is missing it defaults to an empty string, so the build never fails without a key.

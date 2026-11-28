@@ -13,6 +13,23 @@ marked `// Reference: GenAI see prompt (P<n>) in report`.
 
 ---
 
+## My role
+
+ReelLog's code was written with Claude Code (Claude Opus 5.5) as a pair programmer. Every phase is logged below,
+and AI-assisted code is marked. My part:
+
+- **Design:** wrote the design document (purpose, use cases, screen flow, database design, architecture) that the
+  whole build follows. The phased build plan in P0 was drafted from that document.
+- **Directing the build:** ran it one phase at a time, reviewed each phase's diff and explanation before
+  committing it myself, and kept the commit history incremental (one commit per phase).
+- **Testing:** ran every phase on the emulator and my own phone (CRUD, search, offline mode, shake, TalkBack,
+  large text, dark mode, Irish) and logged the results under "My changes".
+- **Design decisions and fixes:** found that TMDB facts were editable and Save was off-screen on small phones, and
+  redesigned the Add/Edit flow (P8a); fixed the compileSdk 37 build failure; chose Room 2.8.5 because of the
+  Kotlin 2.2.10 constraint; set the "Watched at" default, the delete button styling, the snackbar duration,
+  the star size, the search debounce and the shake threshold from testing and more.
+- **Assets:** created the colour theme in Material Theme Builder and 10 icons in Vector Asset Studio.
+
 ## P0 — Master prompt (verbatim)
 
 ````markdown
@@ -700,3 +717,40 @@ strings. No other changes. Build passed.
 - Tested "Rating: X out of 5" and can be adjusted.
 - Tested at the largest font size: text wraps and nothing is cut off.
 - Reviewed the Irish strings marked CHECK in values-ga/
+
+---
+
+## P12 — Tidy code, comments and documentation
+
+**Prompt:**
+> **P12** | Code review: remove dead code, check every file has comments and references, Logcat clean, final `DESIGN_CHANGES.md` + `AI_LOG.md`.
+
+**Summary of output:**
+- **Dead code:**
+  - Scanned every Kotlin file for unused imports and declarations. The app's own code had none; the only
+    unused imports were in the Theme Builder files, and they were removed.
+  - Removed `backup_rules.xml` and `android:fullBackupContent` (only read on Android 11 and below; minSdk 33).
+  - Removed the activity's redundant `android:label` (lint `RedundantLabel`).
+- **Comments and references:**
+  - Every Kotlin file starts with a header comment; every AI-written file has `Reference: GenAI see prompt (P<n>)`.
+  - Headers added to `settings.gradle.kts`, `AndroidManifest.xml` and the two template tests.
+  - The template TODO in `data_extraction_rules.xml` was replaced with the backup decision.
+  - The 5 kept placeholder drawables say "kept on purpose" instead of "TODO".
+  - The `ShakeDetector` threshold comment was corrected to about 1.4 g (14f).
+- **Logcat:** installed on the emulator and clicked through Diary → Watchlist → Add → TMDB search. No exceptions or
+  warnings from the app, and the TMDB key never appears in Logcat. The crash buffer only held an emulator
+  hardware service (`android.hardware…`), not ReelLog.
+- **Docs:** `DESIGN_CHANGES.md` has a final P12 section (including the 14 m/s² threshold update to P9). This entry
+  completes the log.
+- Build, lint and unit tests: passed, 0 lint errors. The 9 lint warnings left all come from the fixed constraints
+  (AGP 9.2.1, targetSdk 36, and library versions pinned for Kotlin 2.2.10).
+
+**Files touched:** `ui/theme/Theme.kt`, `ui/theme/Type.kt`, `sensor/ShakeDetector.kt`, `AndroidManifest.xml`,
+`res/xml/data_extraction_rules.xml`, `res/xml/backup_rules.xml` (deleted), `res/drawable/ic_star_half.xml`,
+`ic_star_outline.xml`, `ic_search.xml`, `ic_poster_placeholder.xml`, `ic_poster_error.xml`, `settings.gradle.kts`,
+`test/.../ExampleUnitTest.kt`, `androidTest/.../ExampleInstrumentedTest.kt`, `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+**My changes:**
+
+- Final run-through on my phone of every screen and feature (add via search and manually, edit, mark watched, delete + undo, shake, Irish, dark mode) with Logcat filtered to the app: no crashes or errors.
+- Reviewed the cleanup: header comments on every file, the unused backup_rules.xml template file removed, and the kept placeholder drawables marked as intentional.

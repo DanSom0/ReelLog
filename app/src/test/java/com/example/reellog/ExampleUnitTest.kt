@@ -1,3 +1,5 @@
+// ExampleUnitTest.kt
+// Android Studio template local unit test (runs on the computer, no phone). Kept unchanged as a starting point for tests; not part of ReelLog's features.
 package com.example.reellog
 
 import org.junit.Test

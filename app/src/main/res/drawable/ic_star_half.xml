@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     ic_star_half: half star in StarRating (left half filled; mirrors for right-to-left languages)
-    TODO: TEMPORARY PLACEHOLDER. Replace with a Vector Asset Studio export using the same name
-    (File > New > Vector Asset, name "ic_star_half", overwrite). Reference: GenAI see prompt (P7) in report
+    Placeholder kept on purpose at P10 (reason in DESIGN_CHANGES.md, "Placeholder drawables" table).
+    Reference: GenAI see prompt (P7) in report
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

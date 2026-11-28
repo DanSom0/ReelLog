@@ -1,3 +1,5 @@
+// ExampleInstrumentedTest.kt
+// Android Studio template instrumented test (runs on a phone/emulator). Kept unchanged as a starting point for tests; not part of ReelLog's features.
 package com.example.reellog
 
 import androidx.test.platform.app.InstrumentationRegistry

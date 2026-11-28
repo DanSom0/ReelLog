@@ -5,22 +5,20 @@
 //  - dynamicColor now defaults to false. With true, every Android 12+ phone (all of ours: minSdk 33)
 //    would use wallpaper colours instead of ReelLog's red/amber scheme.
 //  - removed the "SDK_INT >= S" check: always true at minSdk 33 (lint: ObsoleteSdkInt).
+//  - P12: removed unused imports (Activity, Typography, toArgb).
 // Light or dark follows the system setting (isSystemInDarkTheme).
-// Reference: GenAI see prompt (P10) in report
+// Reference: GenAI see prompt (P10, P12) in report
 package com.example.reellog.ui.theme
 
-import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 
 private val lightScheme = lightColorScheme(

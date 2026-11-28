@@ -348,6 +348,30 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 
 ---
 
+## P12
+
+### Final review
+- **Shake threshold (update to P9):** `SHAKE_THRESHOLD` is **14 m/s²** (about 1.4 g), not the 12 m/s² noted in
+  P9. I tuned it on my phone because walking triggered a pick (see AI_LOG P9 "My changes").
+- **Backup:** the template's `backup_rules.xml` and `android:fullBackupContent` were removed, because Android only
+  reads them on Android 11 and below and minSdk is 33. `data_extraction_rules.xml` now states the decision: back
+  up and transfer everything, including the Room database, so a user's diary survives a phone change. No
+  secrets are stored on the device.
+- **Manifest:** removed the activity's redundant `android:label` (it inherits the app's), clearing the last lint
+  warning that came from the template.
+- **Theme Builder files:** unused imports removed. Otherwise as exported (including the unused contrast schemes,
+  see P10).
+- **Kept placeholders:** their comments now say "kept on purpose" instead of "TODO: replace".
+- **Not changed:** the Android Studio template tests (`ExampleUnitTest`, `ExampleInstrumentedTest`) are kept as a
+  starting point for tests, with a header comment saying so.
+- **Lint at the end:** 0 errors. The 9 remaining warnings come from the fixed constraints (AGP 9.2.1, targetSdk 36, and
+  library versions pinned for Kotlin 2.2.10: newer versions available).
+- **Logcat:** checked on the emulator (launch, tabs, Add, TMDB search). No exceptions or app warnings, only
+  system and emulator output. The TMDB key never appears in Logcat (no HTTP logging), and `local.properties`
+  is git-ignored.
+
+---
+
 ## Placeholder drawables to replace (Vector Asset Studio, P10)
 
 Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a

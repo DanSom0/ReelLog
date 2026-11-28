@@ -1,19 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    data_extraction_rules.xml: what Android backs up (Google cloud backup) and copies to a new phone.
+    No include/exclude rules = everything in the app's private storage, which includes the Room database
+    (reellog.db). So a user's diary and watchlist are restored on a new phone. Nothing secret is stored on
+    the device: the TMDB key is compiled into BuildConfig, not saved as a file.
+    (The older backup_rules.xml was removed in P12: it's only read on Android 11 and below, and minSdk is 33.)
+    Reference: GenAI see prompt (P12) in report
 -->
 <data-extraction-rules>
-    <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
-    </cloud-backup>
-    <!--
-    <device-transfer>
-        <include .../>
-        <exclude .../>
-    </device-transfer>
-    -->
+    <cloud-backup />
+    <device-transfer />
 </data-extraction-rules>

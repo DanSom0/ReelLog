@@ -17,7 +17,7 @@ import android.hardware.SensorManager
 import android.os.SystemClock
 import kotlin.math.sqrt
 
-/** Extra acceleration (beyond gravity), in m/s², needed to count as a shake. About 1.2 g. */
+/** Extra acceleration (beyond gravity), in m/s², needed to count as a shake. About 1.4 g (tuned from 12 so walking doesn't trigger it). */
 private const val SHAKE_THRESHOLD = 14f
 
 /** Shakes closer together than this are treated as the same shake. */

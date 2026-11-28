@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ic_calendar: calendar button on the "Date watched" field (Add/Edit form)
+    TODO: TEMPORARY PLACEHOLDER. Replace with a Vector Asset Studio export using the same name
+    (File > New > Vector Asset, name "ic_calendar", overwrite). Reference: GenAI see prompt (P5) in report
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M4,5h16v15H4zM6,9v9h12V9zM7,3h2v3H7zM15,3h2v3h-2z" />
+</vector>

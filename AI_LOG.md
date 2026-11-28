@@ -5,8 +5,8 @@ marked `// Reference: GenAI see prompt (P<n>) in report`.
 
 **How this log is organised**
 - **P0** is the full master prompt, given once at the start of the session.
-- **P1, P2, …** each quote that phase's task from the master prompt (its row in the phase table plus the
-  parts of the spec it implements). The short message that started the phase is listed as its *trigger*.
+- **P1, P2, …** each show the prompt for that phase: its task from the master prompt (its row in the
+  phase table plus the parts of the spec it implements).
 - **P1a, P1b, …** are extra prompts I gave during a phase that produced or changed code, design or
   documentation content, copied verbatim. Housekeeping prompts (e.g. "build", workflow or commit-message
   preferences) are not logged.
@@ -167,7 +167,7 @@ plan for P1. No files changed.
 
 ## P1 — Dependencies (version catalog + Gradle)
 
-**Phase task (from P0):**
+**Prompt:**
 > **P1** | Version catalog + Gradle: Room, KSP, Navigation (type-safe), Lifecycle/ViewModel Compose, kotlinx.serialization, Retrofit, OkHttp, Coil 3. Build passes.
 
 > `libs.versions.toml`: `agp = "9.2.1"`, `kotlin = "2.2.10"`. compileSdk 37, targetSdk 36, minSdk **33**.
@@ -175,8 +175,6 @@ plan for P1. No files changed.
 > AGP 9 has built-in Kotlin support; follow its current setup (Compose compiler plugin, KSP) rather than older AGP 8 patterns.
 
 > **TMDB API key**: I put `TMDB_API_KEY=...` in `local.properties`. You expose it via `BuildConfig` and make sure `local.properties` is git-ignored.
-
-**Trigger:** "Go ahead with P1."
 
 **Summary of output:**
 - Checked current stable versions directly in Google Maven and Maven Central (2026-11-28),
@@ -213,7 +211,7 @@ reasons for Room 2.8.5 over Room 3 (Kotlin version, separate API, viva-defensibl
 
 ## P2 — Room database, DAO and repository
 
-**Phase task (from P0):**
+**Prompt:**
 > **P2** | `Film` entity, `FilmDao`, `AppDatabase`, `FilmRepository`, `AppContainer`/Application class.
 
 > **Database — one table `films` (entity `Film`)**: id (Int, PK, autoGenerate), tmdbId (Int?, null if added manually), title (String, required), releaseYear (Int?), posterPath (String?, TMDB path only; Coil loads + caches), overview (String?, synopsis), status (String, `WATCHED` / `WATCHLIST` (use an enum + TypeConverter or a constant set)), rating (Float?, 0.5–5, watched only), watchedDate (Long?, epoch millis), watchedAt (String?, `CINEMA` / `HOME` / `STREAMING`), isRewatch (Boolean, default false), notes (String?), dateAdded (Long, for watchlist sort)
@@ -223,8 +221,6 @@ reasons for Room 2.8.5 over Room 3 (Kotlin version, separate API, viva-defensibl
 > `ReelLogApp.kt + AppContainer.kt   // manual DI: database, Retrofit, repository` … `data/repository/  FilmRepository.kt  // single source of truth`
 >
 > Data flow: Room `Flow` → Repository → ViewModel `StateFlow` → Screen. Events go the other way. Screens never touch the DB or network.
-
-**Trigger:** "move onto P2"
 
 **Summary of output:**
 - `Film` entity matching the design table, with `FilmStatus` and `WatchedAt` enums.
@@ -263,7 +259,7 @@ sub-entries (P1a, P2a).
 
 ## P3 — Navigation skeleton
 
-**Phase task (from P0):**
+**Prompt:**
 > **P3** | Navigation skeleton: routes, `NavHost`, bottom bar, four placeholder screens, strings in EN + GA.
 
 > Bottom `NavigationBar` with Diary + Watchlist tabs (hidden on Add/Edit and Detail). Proper back stack (`popUpTo`, `launchSingleTop`, `restoreState`).
@@ -273,8 +269,6 @@ sub-entries (P1a, P2a).
 > **Vector Asset Studio**: I create the vector drawables (nav bar icons, empty-state illustrations, star icons if needed, app icon). Tell me the exact names you expect (e.g. `ic_diary`, `ic_watchlist`, `ic_empty_diary`) and reference those `R.drawable` names. Do not use `Icons.Default.*` for these specific assets.
 
 > No hard-coded user-facing text anywhere. Every string goes in `values/strings.xml` **and** `values-ga/strings.xml` (Irish) in the same phase it is introduced.
-
-**Trigger:** "next"
 
 **Summary of output:**
 - `ui/navigation/Routes.kt`: `@Serializable` routes: `DiaryRoute`, `WatchlistRoute` (data objects),
@@ -315,15 +309,13 @@ five P3 placeholders. Future placeholders are added to the same table.
 
 ## P4 — Diary and Watchlist lists from Room
 
-**Phase task (from P0):**
+**Prompt:**
 > **P4** | `FilmViewModel` + Diary and Watchlist lists from Room, empty states.
 
 > 1. **Diary** (start destination, list): `LazyColumn` of WATCHED films, newest first — poster thumbnail, title, star rating, date, venue. Tap → Film Detail. […] FAB "+" → Add Film. Empty state with vector illustration + text.
 > 2. **Watchlist** (list): `LazyColumn` of WATCHLIST films with date added. […] FAB "+" → Add Film in watchlist mode.
 
 > Data flow: Room `Flow` → Repository → ViewModel `StateFlow` → Screen. Events go the other way. Screens never touch the DB or network. ViewModels survive rotation and use `viewModelScope`.
-
-**Trigger:** "next"
 
 **Summary of output:**
 - `viewmodel/FilmViewModel.kt`: `diaryState` / `watchlistState` built from the repository Flows with
@@ -347,3 +339,42 @@ five P3 placeholders. Future placeholders are added to the same table.
 **My changes:**
 - Changed the date style in FilmFormatting.kt from MEDIUM to LONG so the month is written in full ("28 November 2026"), which reads more naturally for a diary. Kept ofLocalizedDate so dates follow the device language (Irish month names).
 - Reworded the Diary and Watchlist empty-state messages in values/ and values-ga/strings.xml so they tell the user what to do next, not just that the list is empty.
+
+---
+
+## P5 — Add/Edit film screen with validation
+
+**Prompt:**
+> **P5** | Add/Edit screen with manual entry, date picker, dropdown, switch, validation, INSERT + UPDATE, discard dialog.
+
+> 3. **Add/Edit Film** (input): […] date picker (`DatePickerDialog`, defaults to today), "Watched at" `ExposedDropdownMenuBox`, custom **StarRating** (half stars, 0.5–5), Rewatch `Switch`, Notes field. Save button disabled until title + rating are valid (rating only required for WATCHED; watchlist mode hides watched-only fields). Edit mode pre-fills from DB and UPDATEs. Back with unsaved changes → "Discard changes?" `AlertDialog`.
+
+> No internet or API error → […] the form still works fully offline (manual entry).
+
+**Summary of output:**
+- `viewmodel/FilmFormState.kt` (new): the form's fields as an immutable data class; validation
+  (`isTitleValid`, `isYearValid`, `isRatingValid`, `canSave`); `toFilm()` / `fromFilm()`; `todayUtcMillis()`.
+- `FilmViewModel`: `formState` StateFlow; `startForm()` (new film, or loads the film once with `first()` for
+  edit / mark-as-watched, guarded against rotation); `updateForm { it.copy(…) }`; `hasUnsavedChanges()`;
+  `saveForm()` → `repository.insert()` (new) or `repository.update()` (edit), then `isSaved = true`.
+- `AddEditFilmScreen`: scrolling form: title, year (digits only), and for watched films only: date
+  (`DatePickerDialog`, today by default, no future dates), venue (`ExposedDropdownMenuBox`), temporary rating
+  `Slider` (P7 replaces it), Rewatch `Switch` row (`toggleable`, 48dp); notes; Save `Button` enabled by `canSave`.
+  `BackHandler` + top-bar back show a "Discard changes?" `AlertDialog` when there are unsaved changes.
+  `LaunchedEffect(isSaved)` closes the screen after saving.
+- `FilmFormatting`: new `formatWatchedDate()` (UTC, matching the DatePicker); the Diary uses it.
+- Strings for the form and dialog in EN + GA (uncertain Irish marked `CHECK`); Irish empty-state titles updated
+  to match my edited English titles; removed unused `stub_coming_soon`. Placeholder drawable `ic_calendar`.
+- Build and lint: passed; one false-positive `PluralsCandidate` (years, not counts) suppressed on that string.
+
+**Files touched:** `viewmodel/FilmFormState.kt`, `viewmodel/FilmViewModel.kt`, `ui/screens/AddEditFilmScreen.kt`,
+`ui/screens/DiaryScreen.kt`, `ui/components/FilmFormatting.kt`, `res/values/strings.xml`,
+`res/values-ga/strings.xml`, `res/drawable/ic_calendar.xml`, `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+**My changes:**
+- Tested INSERT: added a film manually and it appeared at the top of the Diary straight away (Room Flow → StateFlow).
+- Tested validation: Save stays disabled until a title and rating are entered, and the field shows an error message.
+- Tested the "Discard changes?" dialog on Back with unsaved edits, both the Discard and Keep editing options.
+- Checked watchlist mode hides the watched-only fields (date, venue, rating, rewatch) and saves with status WATCHLIST.
+- Rotated the phone mid-form and my typing was kept, because startForm() returns early if the form already exists in the ViewModel.
+- Changed the default "Watched at" to HOME in FilmFormState (new films, and watchlist films being marked as watched via `?: WatchedAt.HOME` in fromFilm), because most of my viewing is at home, so it saves a tap. Editing an existing film still keeps its saved venue.

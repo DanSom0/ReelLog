@@ -3,7 +3,7 @@
     strings.xml (Irish / Gaeilge)
     Irish translation of values/strings.xml. Used automatically when the device language is Irish.
     Entries marked CHECK are ones the AI was less sure of; to be confirmed by a fluent speaker.
-    Reference: GenAI see prompt (P3, P4) in report
+    Reference: GenAI see prompt (P3, P4, P5) in report
 -->
 <resources>
     <!-- Bottom navigation tabs -->
@@ -46,7 +46,33 @@
     <string name="venue_home">Sa bhaile</string>
     <string name="venue_streaming">Sruthú</string>
 
+    <!-- Add/Edit form (P5) -->
+    <string name="label_title">Teideal</string>
+    <string name="label_release_year">Bliain eisithe (roghnach)</string>
+    <!-- CHECK: "Dáta féachana" (date of watching) -->
+    <string name="label_watched_date">Dáta féachana</string>
+    <!-- CHECK: "Áit féachana" (place of watching) for "Watched at" -->
+    <string name="label_watched_at">Áit féachana</string>
+    <string name="label_rating_value">Rátáil: %1$s</string>
+    <string name="rating_not_set">Gan rátáil</string>
+    <!-- CHECK: "Athfhéachaint" (re-watching) -->
+    <string name="label_rewatch">Athfhéachaint</string>
+    <string name="label_notes">Nótaí (roghnach)</string>
+    <string name="action_save">Sábháil</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cealaigh</string>
+    <string name="cd_choose_date">Roghnaigh dáta</string>
+    <string name="error_title_required">Tá teideal riachtanach</string>
+    <string name="error_year_invalid">Cuir isteach bliain idir %1$d agus %2$d</string>
+    <string name="error_rating_required">Roghnaigh rátáil chun scannán a chonaic tú a shábháil</string>
+
+    <!-- Discard changes dialog (P5) -->
+    <string name="discard_title">Na hathruithe a chaitheamh i leataobh?</string>
+    <string name="discard_message">Ní shábhálfar na hathruithe a rinne tú ar an scannán seo.</string>
+    <!-- CHECK: "Caith i leataobh" for the Discard button -->
+    <string name="action_discard">Caith i leataobh</string>
+    <string name="action_keep_editing">Lean ort ag eagarthóireacht</string>
+
     <!-- Temporary placeholder text (P3) -->
-    <string name="stub_coming_soon">Tógfar an scáileán seo i gcéim níos déanaí.</string>
     <string name="stub_film_id">Aitheantas an scannáin: %1$d</string>
 </resources>

@@ -1,9 +1,9 @@
 // FilmViewModel.kt
-// Holds the state for the film lists and (from P5/P6) the create/update/delete actions.
-// It turns the repository's Room Flows into StateFlows the screens can collect.
-// A ViewModel survives rotation, so the lists aren't reloaded when the screen is recreated.
-// Data flow: Room Flow -> FilmRepository -> FilmViewModel (StateFlow) -> Screen.
-// Reference: GenAI see prompt (P4) in report
+// Holds the state for the film lists (P4), the Add/Edit form with INSERT and UPDATE (P5),
+// and (from P6) delete. It turns the repository's Room Flows into StateFlows the screens collect.
+// A ViewModel survives rotation, so lists aren't reloaded and typed form input isn't lost.
+// Data flow: Room Flow -> FilmRepository -> FilmViewModel (StateFlow) -> Screen; events go the other way.
+// Reference: GenAI see prompt (P4, P5) in report
 package com.example.reellog.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -16,10 +16,15 @@ import com.example.reellog.ReelLogApp
 import com.example.reellog.data.local.Film
 import com.example.reellog.data.repository.FilmRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * What a list screen needs to draw itself.
@@ -54,6 +59,71 @@ class FilmViewModel(private val repository: FilmRepository) : ViewModel() {
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = FilmListUiState()
             )
+
+    // ---------------------------------------------------------------------------------------------
+    // Add/Edit form (P5)
+    // Each screen gets its own FilmViewModel instance (scoped to its back-stack entry), so the
+    // form state below belongs to one Add/Edit screen and survives rotation.
+    // ---------------------------------------------------------------------------------------------
+
+    private val _formState = MutableStateFlow<FilmFormState?>(null)
+
+    /** The form's current values; null while an existing film is still loading. */
+    val formState: StateFlow<FilmFormState?> = _formState.asStateFlow()
+
+    /** The form as it was when opened, to detect unsaved changes. */
+    private var initialForm: FilmFormState? = null
+
+    /** The database row being edited; null when adding a new film. */
+    private var editingFilm: Film? = null
+
+    private var isSaving = false
+
+    /**
+     * Sets up the form from the route's arguments. The screen calls this every time it starts,
+     * so the check at the top stops a rotation from wiping what the user has typed.
+     */
+    fun startForm(filmId: Int?, watchlistMode: Boolean, markAsWatched: Boolean) {
+        if (_formState.value != null) return
+
+        if (filmId == null) {
+            showForm(FilmFormState(isWatchlistMode = watchlistMode))
+            return
+        }
+        // Edit / mark as watched: read the film once (first() takes the current value of the Flow).
+        viewModelScope.launch {
+            val film = repository.getFilm(filmId).first() ?: return@launch
+            editingFilm = film
+            showForm(FilmFormState.fromFilm(film, markAsWatched))
+        }
+    }
+
+    private fun showForm(form: FilmFormState) {
+        initialForm = form
+        _formState.value = form
+    }
+
+    /** Applies one change from the screen, e.g. updateForm { it.copy(title = newTitle) }. */
+    fun updateForm(change: (FilmFormState) -> FilmFormState) {
+        _formState.update { current -> current?.let(change) }
+    }
+
+    /** True if the user has changed anything since the form opened (used for "Discard changes?"). */
+    fun hasUnsavedChanges(form: FilmFormState): Boolean = form != initialForm
+
+    /** INSERTs a new film or UPDATEs the existing one, then marks the form as saved. */
+    fun saveForm() {
+        val form = _formState.value ?: return
+        if (!form.canSave || isSaving) return   // ignore double taps
+        isSaving = true
+
+        viewModelScope.launch {
+            val existing = editingFilm
+            val film = form.toFilm(existing)
+            if (existing == null) repository.insert(film) else repository.update(film)
+            _formState.update { it?.copy(isSaved = true) }
+        }
+    }
 
     companion object {
         /**

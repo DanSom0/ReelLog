@@ -2,9 +2,9 @@
 <!--
     strings.xml (English, default)
     All user-facing text in ReelLog. The Irish translation of every entry is in values-ga/strings.xml.
-    Reference: GenAI see prompt (P3, P4) in report
+    Reference: GenAI see prompt (P3, P4, P5) in report
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">ReelLog</string>
 
     <!-- Bottom navigation tabs (also used as the tab screens' titles) -->
@@ -46,7 +46,31 @@
     <string name="venue_home">Home</string>
     <string name="venue_streaming">Streaming</string>
 
+    <!-- Add/Edit form (P5) -->
+    <string name="label_title">Title</string>
+    <string name="label_release_year">Release year (optional)</string>
+    <string name="label_watched_date">Date watched</string>
+    <string name="label_watched_at">Watched at</string>
+    <!-- e.g. "Rating: 3.5" or "Rating: Not rated" -->
+    <string name="label_rating_value">Rating: %1$s</string>
+    <string name="rating_not_set">Not rated</string>
+    <string name="label_rewatch">Rewatch</string>
+    <string name="label_notes">Notes (optional)</string>
+    <string name="action_save">Save</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="cd_choose_date">Choose date</string>
+    <string name="error_title_required">Title is required</string>
+    <!-- e.g. "Enter a year between 1888 and 2031". The numbers are years, not counts, so a plural doesn't apply. -->
+    <string name="error_year_invalid" tools:ignore="PluralsCandidate">Enter a year between %1$d and %2$d</string>
+    <string name="error_rating_required">Choose a rating to save a watched film</string>
+
+    <!-- Discard changes dialog (P5) -->
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_message">Your changes to this film won\'t be saved.</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_keep_editing">Keep editing</string>
+
     <!-- Temporary placeholder text for screen stubs (P3); removed as each screen is built -->
-    <string name="stub_coming_soon">This screen is built in a later phase.</string>
     <string name="stub_film_id">Film ID: %1$d</string>
 </resources>

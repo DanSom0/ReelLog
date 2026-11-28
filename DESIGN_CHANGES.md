@@ -103,6 +103,34 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 
 ---
 
+## P5
+
+### Form state lives in `FilmViewModel`, with rules in a new `viewmodel/FilmFormState.kt`
+- The design lists only `FilmViewModel` ("list + CRUD state"), so the Add/Edit form state is kept there
+  (each screen gets its own instance, scoped to its back-stack entry). The form's fields, validation
+  (`canSave`) and the Film ↔ form conversion are in a separate data class file so the ViewModel stays short
+  and the rules can be unit-tested without the UI.
+
+### Temporary rating slider until P7
+- The design's custom half-star `StarRating` is built in P7. Until then a `Slider` (0–5, half steps,
+  0 = not rated) provides the rating, so the "rating required for watched films" check already works.
+
+### `watchedDate` is stored as UTC midnight
+- Material 3's `DatePicker` works with UTC-midnight millis for a calendar day. `watchedDate` is stored in
+  that form and shown with `formatWatchedDate()` (UTC), so a film watched on 5 March shows as 5 March in
+  every time zone. `dateAdded` is a real timestamp and still uses the phone's time zone.
+
+### Validation details not specified in the design
+- Release year is optional; if entered it must be 1888 (the first films) to current year + 5 (announced
+  films on the watchlist). Digits only, max 4.
+- The date picker doesn't allow future dates (you can't have watched a film tomorrow).
+- "Watched at" is optional (only title and rating are required, as in the design).
+- Notes are shown in both watched and watchlist mode (they aren't watched-only in the design).
+- "Title is required" appears only after the user has typed in the field, so a new empty form doesn't
+  open full of errors; Save stays disabled either way.
+
+---
+
 ## Placeholder drawables to replace (Vector Asset Studio, P10)
 
 Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a
@@ -119,3 +147,4 @@ below, and overwrite. No code changes are needed because the code already uses t
 | `ic_edit` | `FilmDetailScreen.kt` (top bar) | Edit button | Edit | P3 | ☐ |
 | `ic_empty_diary` | `DiaryScreen.kt` (via `EmptyState`) | Empty Diary illustration (shown at 120dp) | Movie / Theaters | P4 | ☐ |
 | `ic_empty_watchlist` | `WatchlistScreen.kt` (via `EmptyState`) | Empty Watchlist illustration (shown at 120dp) | Bookmark add / Playlist add | P4 | ☐ |
+| `ic_calendar` | `AddEditFilmScreen.kt` (Date watched field) | Opens the date picker | Calendar month / Calendar today | P5 | ☐ |

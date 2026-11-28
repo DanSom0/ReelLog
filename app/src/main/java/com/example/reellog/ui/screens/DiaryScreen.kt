@@ -31,7 +31,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.reellog.R
 import com.example.reellog.data.local.Film
 import com.example.reellog.ui.components.EmptyState
-import com.example.reellog.ui.components.formatDate
+import com.example.reellog.ui.components.formatWatchedDate
 import com.example.reellog.ui.components.formatRating
 import com.example.reellog.ui.components.labelRes
 import com.example.reellog.viewmodel.FilmViewModel
@@ -80,7 +80,7 @@ fun DiaryScreen(
 /** One watched film: title, "date · venue" underneath, and the rating on the right. */
 @Composable
 private fun DiaryRow(film: Film, onClick: () -> Unit) {
-    val date = film.watchedDate?.let { formatDate(it) }
+    val date = film.watchedDate?.let { formatWatchedDate(it) }
     val venue = film.watchedAt?.let { stringResource(it.labelRes()) }
     // Joins whichever of date and venue are present.
     val details = when {

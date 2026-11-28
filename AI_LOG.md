@@ -300,3 +300,21 @@ five P3 placeholders. Future placeholders are added to the same table.
 **Files touched:** `DESIGN_CHANGES.md`
 
 **My changes:**
+
+**P1**
+- Build failed after the template sync with AAR metadata errors: core-ktx 1.19.1, core 1.19.1 and lifecycle-runtime-compose 2.11.0 require compileSdk 37. I raised compileSdk to 37 (installed SDK Platform 37) and kept targetSdk 36 / minSdk 33, because the brief requires targetSdk 36 and compileSdk only controls which APIs are available at compile time.
+- My Mac was crashing during Gradle sync (Android Studio left a 2.2 GB java_error_in_studio.hprof heap dump). I limited Gradle memory in gradle.properties (-Xmx2g, MaxMetaspaceSize 512m, kotlin daemon 1g, workers.max=2, parallel=false), pointed the terminal JAVA_HOME at Android Studio's bundled JBR so only one Gradle daemon runs, and freed disk space (11 GB → 38 GB free).
+- Reviewed the dependency versions. Accepted Room 2.8.5 over Room 3, Coil 3.3.0 and kotlinx-serialization 1.9.0, because newer releases are compiled with Kotlin 2.3/2.4 and the brief fixes Kotlin at 2.2.10. Room 2 also matches the lab code.
+- Updated the P0 prompt to state compileSdk 37 so later phases didn't revert it.
+
+**P2**
+- Reviewed the Film entity against my design document's database table. Fields, types and nullability match. Status and watchedAt are enums stored as text through a TypeConverter instead of raw strings (recorded in DESIGN_CHANGES.md).
+- Committed the exported Room schema (app/schemas/.../1.json) so future migrations can be checked against it.
+- Restructured this AI log: P0 holds the master prompt, each phase quotes its task, extra prompts are sub-entries, and housekeeping prompts are left out.
+- Set the workflow so Android Studio sync and terminal Gradle builds never run at the same time (memory issue from P1).
+
+**P3**
+- Tested on device: switching between the Diary and Watchlist tabs keeps each tab's state, + opens Add Film, Back returns to the tab I came from, and the bottom bar is hidden on Add/Edit and Detail.
+- Switched the phone language to Irish and checked the tab labels and screen titles use values-ga/strings.xml.
+- Kept Claude's placeholder vector drawables so the build works. I'll replace them with my own Vector Asset Studio icons (same names) in P10, and the list is tracked in DESIGN_CHANGES.md.
+

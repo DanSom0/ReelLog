@@ -755,34 +755,6 @@ strings. No other changes. Build passed.
 - Final run-through on my phone of every screen and feature (add via search and manually, edit, mark watched, delete + undo, shake, Irish, dark mode) with Logcat filtered to the app: no crashes or errors.
 - Reviewed the cleanup: header comments on every file, the unused backup_rules.xml template file removed, and the kept placeholder drawables marked as intentional.
 
----
-
-## After P12 — Screencast script, viva crib sheet and requirements checklist
-
-**Prompt:**
-> ## After P12, give me
->
-> 1. **Screencast script (1–3 min, narrated)** that shows every deliverable in order: CRUD (insert, list, update, delete + undo), TMDB search + offline fallback, shake pick, star rating, swipe, Irish language switch, dark mode, TalkBack reading a row, Theme Builder + Vector Asset proof.
-> 2. **Viva crib sheet**: architecture in 5 sentences; how a film goes from the Save tap to the Diary list; why Flow/StateFlow; why the sensor is unregistered; how the API key is kept out of GitHub; what I'd do next (Tag table many-to-many, export/backup).
-> 3. A checklist mapping each brief requirement to the file(s) that satisfy it.
-
-**Summary of output:**
-- `FINAL_DELIVERABLES.md` (new), with three parts:
-  1. **Screencast script:** about 2:45, with a setup checklist and a timed table of what's on screen and what to
-     say, in the requested order.
-  2. **Viva crib sheet:** the five items asked for, traced through the real function names, plus quick answers to
-     likely follow-ups.
-  3. **Requirements → files checklist:** covers the master prompt's requirements. ⚠️ marks the documented
-     differences (P8a redesign, decorative row posters, crossfade instead of shared element, 5 kept
-     placeholders and the template app icon).
-- Facts checked against the code, DESIGN_CHANGES and the git history. No app code changed, so no build was needed.
-
-**Files touched:** `FINAL_DELIVERABLES.md` (new), `AI_LOG.md`
-
-**My changes:**
-
----
-
 ## P13 — Per-app language support
 
 **Prompt:**
@@ -804,3 +776,6 @@ strings. No other changes. Build passed.
 `FINAL_DELIVERABLES.md`, `AI_LOG.md`
 
 **My changes:**
+
+- Asked for per-app language support so Irish can be chosen without changing the whole device language.
+- Tested on the emulator: Settings → Apps → ReelLog → Language lists English and Gaeilge, and choosing Gaeilge switches only ReelLog to Irish.

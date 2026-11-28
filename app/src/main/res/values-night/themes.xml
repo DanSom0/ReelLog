@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    themes.xml (night): dark window theme used when the system is in dark mode (P10).
+    Reference: GenAI see prompt (P10) in report
+-->
+<resources>
+    <style name="Theme.ReelLog" parent="android:Theme.Material.NoActionBar" />
+</resources>

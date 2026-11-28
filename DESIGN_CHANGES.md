@@ -277,6 +277,35 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 
 ---
 
+## P10
+
+### Theme Builder theme applied
+- My Material Theme Builder export (deep red seed, amber accent) replaces the template purple theme in
+  `ui/theme/Color.kt`, `Theme.kt` and `Type.kt`. Colour values and role assignments are exactly as exported.
+  Changes: package name, `AppTheme` renamed to `ReelLogTheme`, and the redundant Android 12 version check removed.
+- **Dynamic colour off (`dynamicColor = false`).** The export defaults to Material You wallpaper colours on
+  Android 12+, and every supported device is 12+ (minSdk 33), so the brand colours would never show. The
+  red/amber scheme from my design is used instead, in light and dark, following the system setting.
+- The export also includes medium- and high-contrast schemes. They're kept as exported but not wired up
+  (that would need Android 14's contrast setting); the standard schemes already meet Material contrast.
+- Type scale: Theme Builder's default Material 3 typography (no custom font).
+
+### Dark mode window theme
+- Added `values-night/themes.xml` (`android:Theme.Material.NoActionBar`), so the launch splash and window
+  background are dark in dark mode instead of flashing white before Compose draws.
+- Removed the template's unused `values/colors.xml` (purple/teal), which nothing referenced.
+
+### Icons tint with the theme
+- Every icon is drawn with Compose `Icon`, which applies the theme colour as a tint, so the Vector Asset
+  Studio `android:tint="#000000"` is overridden and icons are never black on dark backgrounds. Colours in use:
+  - bars and buttons: `LocalContentColor` (e.g. `onSurface`, `onPrimaryContainer` on the FAB)
+  - stars: `primary`
+  - swipe delete: `onErrorContainer`
+  - empty states: `onSurfaceVariant`
+- No screen uses hard-coded colours; everything comes from `MaterialTheme.colorScheme`.
+
+---
+
 ## Placeholder drawables to replace (Vector Asset Studio, P10)
 
 Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a
@@ -286,18 +315,30 @@ below, and overwrite. No code changes are needed because the code already uses t
 
 | Name | Used in | What it is | Suggested Material Symbol | Added | Replaced? |
 |---|---|---|---|---|---|
-| `ic_diary` | `MainActivity.kt` (bottom bar) | Diary tab icon | Book / Menu book | P3 | ☐ |
-| `ic_watchlist` | `MainActivity.kt` (bottom bar) | Watchlist tab icon | Bookmark | P3 | ☐ |
-| `ic_add` | `DiaryScreen.kt`, `WatchlistScreen.kt` (FABs) | "+" Add film button | Add | P3 | ☐ |
-| `ic_arrow_back` | `AddEditFilmScreen.kt`, `FilmDetailScreen.kt` (top bar) | Back button | Arrow back (tick *Enable auto mirroring*) | P3 | ☐ |
-| `ic_edit` | `FilmDetailScreen.kt` (top bar) | Edit button | Edit | P3 | ☐ |
-| `ic_empty_diary` | `DiaryScreen.kt` (via `EmptyState`) | Empty Diary illustration (shown at 120dp) | Movie / Theaters | P4 | ☐ |
-| `ic_empty_watchlist` | `WatchlistScreen.kt` (via `EmptyState`) | Empty Watchlist illustration (shown at 120dp) | Bookmark add / Playlist add | P4 | ☐ |
-| `ic_calendar` | `AddEditFilmScreen.kt` (Date watched field) | Opens the date picker | Calendar month / Calendar today | P5 | ☐ |
-| `ic_delete` | `FilmDetailScreen.kt` (top bar), `SwipeFilmRow.kt` (swipe background) | Delete button / swipe-to-delete icon | Delete | P6 | ☐ |
-| `ic_star` | `StarRating.kt` | Full star | Star (filled) | P7 | ☐ |
-| `ic_star_half` | `StarRating.kt` | Half star (left half filled) | Star half (tick *Enable auto mirroring*) | P7 | ☐ |
-| `ic_star_outline` | `StarRating.kt` | Empty star | Star (outlined) / Star border | P7 | ☐ |
-| `ic_search` | `AddEditFilmScreen.kt` (TMDB search field) | Search icon | Search | P8 | ☐ |
-| `ic_poster_placeholder` | `PosterImage.kt` (lists, Detail, search results, form) | Poster while loading / no poster | Movie / Image (set colour to grey #888888) | P8 | ☐ |
-| `ic_poster_error` | `PosterImage.kt` | Poster failed to load | Broken image (set colour to grey #888888) | P8 | ☐ |
+| `ic_diary` | `MainActivity.kt` (bottom bar) | Diary tab icon | Book / Menu book | P3 | ✅ Replaced (P10) |
+| `ic_watchlist` | `MainActivity.kt` (bottom bar) | Watchlist tab icon | Bookmark | P3 | ✅ Replaced (P10) |
+| `ic_add` | `DiaryScreen.kt`, `WatchlistScreen.kt` (FABs) | "+" Add film button | Add | P3 | ✅ Replaced (P10) |
+| `ic_arrow_back` | `AddEditFilmScreen.kt`, `FilmDetailScreen.kt` (top bar) | Back button | Arrow back (tick *Enable auto mirroring*) | P3 | ✅ Replaced (P10) |
+| `ic_edit` | `FilmDetailScreen.kt` (top bar) | Edit button | Edit | P3 | ✅ Replaced (P10) |
+| `ic_empty_diary` | `DiaryScreen.kt` (via `EmptyState`) | Empty Diary illustration (shown at 120dp) | Movie / Theaters | P4 | ✅ Replaced (P10) |
+| `ic_empty_watchlist` | `WatchlistScreen.kt` (via `EmptyState`) | Empty Watchlist illustration (shown at 120dp) | Bookmark add / Playlist add | P4 | ✅ Replaced (P10) |
+| `ic_calendar` | `AddEditFilmScreen.kt` (Date watched field) | Opens the date picker | Calendar month / Calendar today | P5 | ✅ Replaced (P10) |
+| `ic_delete` | `FilmDetailScreen.kt` (top bar), `SwipeFilmRow.kt` (swipe background) | Delete button / swipe-to-delete icon | Delete | P6 | ✅ Replaced (P10) |
+| `ic_star` | `StarRating.kt` | Full star | Star (filled) | P7 | ✅ Replaced (P10) |
+| `ic_star_half` | `StarRating.kt` | Half star (left half filled) | Star half (tick *Enable auto mirroring*) | P7 | Kept: placeholder (see below) |
+| `ic_star_outline` | `StarRating.kt` | Empty star | Star (outlined) / Star border | P7 | Kept: placeholder (see below) |
+| `ic_search` | `AddEditFilmScreen.kt` (TMDB search field) | Search icon | Search | P8 | Kept: placeholder (see below) |
+| `ic_poster_placeholder` | `PosterImage.kt` (lists, Detail, search results, form) | Poster while loading / no poster | Movie / Image (set colour to grey #888888) | P8 | Kept: placeholder (see below) |
+| `ic_poster_error` | `PosterImage.kt` | Poster failed to load | Broken image (set colour to grey #888888) | P8 | Kept: placeholder (see below) |
+
+**Status after P10:** 10 of 15 replaced with my own Vector Asset Studio exports (same names, so no code
+changes). The other 5 are deliberately kept as the placeholders:
+- **`ic_star_half`, `ic_star_outline`:** they still work in both themes, because `StarRating` draws them with
+  `Icon(tint = colorScheme.primary)`. *Known gap:* the new `ic_star` is a different shape from these two
+  placeholders, so the three rating states don't yet match visually.
+- **`ic_search`:** a simple search glyph that already reads clearly. `OutlinedTextField` tints it with the
+  theme's `onSurfaceVariant`, so it adapts to light and dark like the replaced icons.
+- **`ic_poster_placeholder`, `ic_poster_error`:** these are drawn by Coil's `AsyncImage`, not `Icon`, so they
+  can't be tinted by the theme (a `colorFilter` would also tint the real posters). They were already made a
+  fixed mid-grey (#888888) that stays visible on `surfaceVariant` in both schemes (about 2.7:1 on light
+  `#F5DDDB` and 2.6:1 on dark `#534341`), which is fine for a decorative image.

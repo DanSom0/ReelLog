@@ -611,3 +611,54 @@ strings. No other changes. Build passed.
 - Checked the sensor only listens on the Watchlist tab: shaking on Diary or Detail does nothing, because the listener is unregistered when the screen leaves (saves battery).
 - Tuned SHAKE_THRESHOLD in ShakeDetector.kt from 12f to 14f because on my phone walking triggered it. 
 - Tested the "Pick for me" button gives the same random pick without shaking.
+---
+
+## P10 — Apply Theme Builder theme and vector assets
+
+**Prompt:**
+> **P10** | Theme Builder + vector asset hook-up (after I export them), dark mode check.
+
+> 1. **Material Theme Builder**: I export light + dark schemes to `ui/theme/Color.kt` / `Theme.kt`. Seed colour is the deep red from my design (`#8B1A1A`-ish) with an amber accent. […]
+> 2. **Vector Asset Studio**: I create the vector drawables (nav bar icons, empty-state illustrations, star icons if needed, app icon). Tell me the exact names you expect […] and reference those `R.drawable` names. Do not use `Icons.Default.*` for these specific assets.
+
+> - Light/dark theme from Theme Builder; respects system setting.
+
+**Summary of output:**
+- **Theme:** my Theme Builder export (a zip saved as `~/Downloads/Theme.kt`, containing `ui/theme/Color.kt`, `Theme.kt`
+  and `Type.kt`) copied into `ui/theme`, replacing the template purple theme. Colours and roles are unchanged.
+  Edits:
+  - package name fixed, and `AppTheme` renamed to `ReelLogTheme`
+  - `dynamicColor` default set to `false`, so the red/amber scheme shows instead of wallpaper colours on Android 12+
+  - the always-true `SDK_INT >= S` check removed (lint `ObsoleteSdkInt`)
+  - header comments added
+- **Window theme:** `values-night/themes.xml` added, so the launch splash and window background are dark in dark
+  mode. The template's unused `values/colors.xml` was deleted (lint `UnusedResources`).
+- **Icons:** checked that every drawable is drawn with Compose `Icon`, whose tint overrides the
+  `android:tint="#000000"` in the Vector Asset Studio files, so icons follow the theme in light and dark. The two
+  poster drawables (Coil) keep their fixed grey, which is visible on `surfaceVariant` in both schemes. No screen
+  hard-codes a colour.
+- Build and lint: passed with no warnings from the new code. The template's `UnusedResources` and
+  `ObsoleteSdkInt` warnings are now gone.
+
+**Files touched:** `ui/theme/Color.kt`, `ui/theme/Theme.kt`, `ui/theme/Type.kt`, `res/values/themes.xml`,
+`res/values-night/themes.xml` (new), `res/values/colors.xml` (deleted), `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+### P10a — Apply my icons and Theme Builder export
+**Prompt (verbatim):**
+> I've made 10 icons in Vector Asset Studio (ic_add, ic_arrow_back, ic_calendar, ic_delete, ic_diary, ic_edit, ic_empty_diary, ic_empty_watchlist, ic_star, ic_watchlist), overwriting the placeholders. I'm keeping the placeholders for ic_star_half, ic_star_outline, ic_search, ic_poster_placeholder and ic_poster_error — update the table in DESIGN_CHANGES.md to show which were replaced and note why the rest were kept. My Theme Builder export is at ~/Downloads/Theme.kt (check ~/Downloads for a matching Color.kt or Type.kt too, or a folder/zip with that name). Apply it to ui/theme/ (fix the package name, keep ReelLogTheme as the function name, light + dark). Then do P10: hook everything up, make sure icons tint correctly in light and dark mode, and build.
+
+**Output:**
+- Found that `~/Downloads/Theme.kt` is a zip archive (no separate `Color.kt` or `Type.kt`). Extracted it and
+  applied it as described in the P10 summary.
+- `DESIGN_CHANGES.md`: placeholder table updated (10 ✅ Replaced, 5 kept), with a note on why each kept one
+  still works in both themes. Also a new P10 section on the theme, dynamic colour, the night window theme and icon tinting.
+- No code changes were needed for the 10 new icons, because they use the same `R.drawable` names.
+
+**Files touched:** as in the P10 summary.
+
+**My changes:**
+
+- Created the theme in Material Theme Builder (primary #8B1A1A deep red from my design, secondary #F2A93B amber) and exported it for Jetpack Compose (screenshot kept as proof).
+- Created 10 icons in Vector Asset Studio (ic_add, ic_arrow_back with auto-mirroring, ic_calendar, ic_delete, ic_diary, ic_edit, ic_empty_diary, ic_empty_watchlist, ic_star, ic_watchlist), replacing the generated placeholders under the same names. Kept 5 placeholders where no matching icon was available in my Vector Asset Studio icon set (recorded in DESIGN_CHANGES.md).
+- Recovered drawables that were accidentally deleted while replacing icons, using git restore, so the launcher icon and remaining placeholders came back without losing the new icons.
+- Tested on my phone in light and dark mode: colours switch with the system setting and all icons stay visible, because Compose tints them from the theme.

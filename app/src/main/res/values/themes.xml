@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    themes.xml: the window theme Android shows before Compose draws (launch splash, window background).
+    Light here; values-night/themes.xml gives the dark version, so dark mode doesn't flash white on launch.
+    All in-app colours come from ReelLogTheme (ui/theme). Reference: GenAI see prompt (P10) in report
+-->
 <resources>
-
     <style name="Theme.ReelLog" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>

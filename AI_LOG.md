@@ -204,6 +204,10 @@ reasons for Room 2.8.5 over Room 3 (Kotlin version, separate API, viva-defensibl
 **Files touched:** `DESIGN_CHANGES.md`
 
 **My changes:**
+- Build failed after the template sync with AAR metadata errors: core-ktx 1.19.1, core 1.19.1 and lifecycle-runtime-compose 2.11.0 require compileSdk 37. I raised compileSdk to 37 (installed SDK Platform 37) and kept targetSdk 36 / minSdk 33, because the brief requires targetSdk 36 and compileSdk only controls which APIs are available at compile time.
+- My Mac was crashing during Gradle sync (Android Studio left a 2.2 GB java_error_in_studio.hprof heap dump). I limited Gradle memory in gradle.properties (-Xmx2g, MaxMetaspaceSize 512m, kotlin daemon 1g, workers.max=2, parallel=false), pointed the terminal JAVA_HOME at Android Studio's bundled JBR so only one Gradle daemon runs, and freed disk space (11 GB → 38 GB free).
+- Reviewed the dependency versions. Accepted Room 2.8.5 over Room 3, Coil 3.3.0 and kotlinx-serialization 1.9.0, because newer releases are compiled with Kotlin 2.3/2.4 and the brief fixes Kotlin at 2.2.10. Room 2 also matches the lab code.
+- Updated the P0 prompt to state compileSdk 37 so later phases didn't revert it.
 
 ---
 
@@ -250,7 +254,10 @@ sub-entries (P1a, P2a).
 **Files touched:** `AI_LOG.md`
 
 **My changes:**
-None, reviewed versions
+- Reviewed the Film entity against my design document's database table. Fields, types and nullability match. Status and watchedAt are enums stored as text through a TypeConverter instead of raw strings (recorded in DESIGN_CHANGES.md).
+- Committed the exported Room schema (app/schemas/.../1.json) so future migrations can be checked against it.
+- Restructured this AI log: P0 holds the master prompt, each phase quotes its task, extra prompts are sub-entries, and housekeeping prompts are left out.
+- Set the workflow so Android Studio sync and terminal Gradle builds never run at the same time (memory issue from P1).
 
 ---
 
@@ -300,21 +307,43 @@ five P3 placeholders. Future placeholders are added to the same table.
 **Files touched:** `DESIGN_CHANGES.md`
 
 **My changes:**
-
-**P1**
-- Build failed after the template sync with AAR metadata errors: core-ktx 1.19.1, core 1.19.1 and lifecycle-runtime-compose 2.11.0 require compileSdk 37. I raised compileSdk to 37 (installed SDK Platform 37) and kept targetSdk 36 / minSdk 33, because the brief requires targetSdk 36 and compileSdk only controls which APIs are available at compile time.
-- My Mac was crashing during Gradle sync (Android Studio left a 2.2 GB java_error_in_studio.hprof heap dump). I limited Gradle memory in gradle.properties (-Xmx2g, MaxMetaspaceSize 512m, kotlin daemon 1g, workers.max=2, parallel=false), pointed the terminal JAVA_HOME at Android Studio's bundled JBR so only one Gradle daemon runs, and freed disk space (11 GB → 38 GB free).
-- Reviewed the dependency versions. Accepted Room 2.8.5 over Room 3, Coil 3.3.0 and kotlinx-serialization 1.9.0, because newer releases are compiled with Kotlin 2.3/2.4 and the brief fixes Kotlin at 2.2.10. Room 2 also matches the lab code.
-- Updated the P0 prompt to state compileSdk 37 so later phases didn't revert it.
-
-**P2**
-- Reviewed the Film entity against my design document's database table. Fields, types and nullability match. Status and watchedAt are enums stored as text through a TypeConverter instead of raw strings (recorded in DESIGN_CHANGES.md).
-- Committed the exported Room schema (app/schemas/.../1.json) so future migrations can be checked against it.
-- Restructured this AI log: P0 holds the master prompt, each phase quotes its task, extra prompts are sub-entries, and housekeeping prompts are left out.
-- Set the workflow so Android Studio sync and terminal Gradle builds never run at the same time (memory issue from P1).
-
-**P3**
 - Tested on device: switching between the Diary and Watchlist tabs keeps each tab's state, + opens Add Film, Back returns to the tab I came from, and the bottom bar is hidden on Add/Edit and Detail.
 - Switched the phone language to Irish and checked the tab labels and screen titles use values-ga/strings.xml.
 - Kept Claude's placeholder vector drawables so the build works. I'll replace them with my own Vector Asset Studio icons (same names) in P10, and the list is tracked in DESIGN_CHANGES.md.
 
+---
+
+## P4 — Diary and Watchlist lists from Room
+
+**Phase task (from P0):**
+> **P4** | `FilmViewModel` + Diary and Watchlist lists from Room, empty states.
+
+> 1. **Diary** (start destination, list): `LazyColumn` of WATCHED films, newest first — poster thumbnail, title, star rating, date, venue. Tap → Film Detail. […] FAB "+" → Add Film. Empty state with vector illustration + text.
+> 2. **Watchlist** (list): `LazyColumn` of WATCHLIST films with date added. […] FAB "+" → Add Film in watchlist mode.
+
+> Data flow: Room `Flow` → Repository → ViewModel `StateFlow` → Screen. Events go the other way. Screens never touch the DB or network. ViewModels survive rotation and use `viewModelScope`.
+
+**Trigger:** "next"
+
+**Summary of output:**
+- `viewmodel/FilmViewModel.kt`: `diaryState` / `watchlistState` built from the repository Flows with
+  `stateIn(viewModelScope, WhileSubscribed(5_000), …)`; `FilmListUiState(films, isLoading)`; a
+  `ViewModelProvider.Factory` that gets the repository from `ReelLogApp.container` (manual DI).
+- `DiaryScreen` / `WatchlistScreen` collect state with `collectAsStateWithLifecycle()` and show a
+  `LazyColumn` of Material 3 `ListItem` rows (keyed by id, `HorizontalDivider` between rows), tap → Detail.
+  Diary row: title, "date · venue", "★ rating". Watchlist row: "Title (year)", "Added <date>".
+- `ui/components/EmptyState.kt` (illustration + title + hint) and `ui/components/FilmFormatting.kt`
+  (locale-aware date and rating, venue → string resource).
+- Strings for empty states, row text and venues in EN + GA (uncertain Irish marked `CHECK`); removed the
+  temporary "Open sample film details" button and string.
+- Placeholder drawables `ic_empty_diary`, `ic_empty_watchlist` (added to the table in `DESIGN_CHANGES.md`).
+- Build and lint: passed with no warnings from the new code; EN and GA string keys match.
+
+**Files touched:** `viewmodel/FilmViewModel.kt`, `ui/screens/DiaryScreen.kt`, `ui/screens/WatchlistScreen.kt`,
+`ui/components/EmptyState.kt`, `ui/components/FilmFormatting.kt`, `res/values/strings.xml`,
+`res/values-ga/strings.xml`, `res/drawable/ic_empty_diary.xml`, `res/drawable/ic_empty_watchlist.xml`,
+`AI_LOG.md`, `DESIGN_CHANGES.md`
+
+**My changes:**
+- Changed the date style in FilmFormatting.kt from MEDIUM to LONG so the month is written in full ("28 November 2026"), which reads more naturally for a diary. Kept ofLocalizedDate so dates follow the device language (Irish month names).
+- Reworded the Diary and Watchlist empty-state messages in values/ and values-ga/strings.xml so they tell the user what to do next, not just that the list is empty.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ic_empty_watchlist: empty-state illustration on the Watchlist when it is empty
+    TODO: TEMPORARY PLACEHOLDER. Replace with a Vector Asset Studio export using the same name
+    (File > New > Vector Asset, name "ic_empty_watchlist", overwrite). Reference: GenAI see prompt (P4) in report
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M6,2h12v20l-6,-4l-6,4zM8,4v14.1l4,-2.7l4,2.7V4z" />
+</vector>

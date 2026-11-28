@@ -3,7 +3,7 @@
     strings.xml (Irish / Gaeilge)
     Irish translation of values/strings.xml. Used automatically when the device language is Irish.
     Entries marked CHECK are ones the AI was less sure of; to be confirmed by a fluent speaker.
-    Reference: GenAI see prompt (P3) in report
+    Reference: GenAI see prompt (P3, P4) in report
 -->
 <resources>
     <!-- Bottom navigation tabs -->
@@ -27,9 +27,26 @@
     <string name="cd_add_to_watchlist">Cuir scannán leis an liosta féachana</string>
     <string name="cd_back">Siar</string>
 
+    <!-- Diary list (P4) -->
+    <string name="diary_empty_title">Níl aon scannán fós. Brúigh + chun do chéad cheann a chlárú.</string>
+    <string name="diary_empty_message">Tapáil + chun scannán a chonaic tú a logáil.</string>
+    <string name="diary_date_venue">%1$s · %2$s</string>
+    <string name="rating_value">★ %1$s</string>
+
+    <!-- Watchlist list (P4) -->
+    <string name="watchlist_empty_title">Tá do liosta folamh. Brúigh + chun scannán a chur leis.</string>
+    <string name="watchlist_empty_message">Tapáil + chun scannáin ar mhaith leat a fheiceáil a chur leis.</string>
+    <!-- CHECK: "Curtha leis: <date>" for "Added <date>" -->
+    <string name="watchlist_date_added">Curtha leis: %1$s</string>
+
+    <!-- Shared film text (P4) -->
+    <string name="title_with_year">%1$s (%2$d)</string>
+    <string name="venue_cinema">Pictiúrlann</string>
+    <!-- CHECK: "Sa bhaile" (at home) chosen over "Baile" (home) because it names where the film was seen -->
+    <string name="venue_home">Sa bhaile</string>
+    <string name="venue_streaming">Sruthú</string>
+
     <!-- Temporary placeholder text (P3) -->
     <string name="stub_coming_soon">Tógfar an scáileán seo i gcéim níos déanaí.</string>
-    <!-- CHECK: genitive "scannáin shamplaigh" (temporary string, removed in P4) -->
-    <string name="stub_open_sample_detail">Oscail sonraí scannáin shamplaigh</string>
     <string name="stub_film_id">Aitheantas an scannáin: %1$d</string>
 </resources>

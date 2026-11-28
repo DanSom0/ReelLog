@@ -2,7 +2,7 @@
 <!--
     strings.xml (English, default)
     All user-facing text in ReelLog. The Irish translation of every entry is in values-ga/strings.xml.
-    Reference: GenAI see prompt (P3) in report
+    Reference: GenAI see prompt (P3, P4) in report
 -->
 <resources>
     <string name="app_name" translatable="false">ReelLog</string>
@@ -26,8 +26,27 @@
     <string name="cd_add_to_watchlist">Add film to watchlist</string>
     <string name="cd_back">Back</string>
 
+    <!-- Diary list (P4) -->
+    <string name="diary_empty_title">No films yet. Tap + to log your first one.</string>
+    <string name="diary_empty_message">Tap + to log a film you\'ve watched.</string>
+    <!-- Row details, e.g. "28 Nov 2026 · Cinema" -->
+    <string name="diary_date_venue">%1$s · %2$s</string>
+    <!-- Rating shown on a diary row until the star component arrives (P7), e.g. "★ 3.5" -->
+    <string name="rating_value">★ %1$s</string>
+
+    <!-- Watchlist list (P4) -->
+    <string name="watchlist_empty_title">Your watchlist is empty. Tap + to add a film to watch.</string>
+    <string name="watchlist_empty_message">Tap + to add films you want to see.</string>
+    <string name="watchlist_date_added">Added %1$s</string>
+
+    <!-- Shared film text (P4) -->
+    <!-- e.g. "Dune (2021)" -->
+    <string name="title_with_year">%1$s (%2$d)</string>
+    <string name="venue_cinema">Cinema</string>
+    <string name="venue_home">Home</string>
+    <string name="venue_streaming">Streaming</string>
+
     <!-- Temporary placeholder text for screen stubs (P3); removed as each screen is built -->
     <string name="stub_coming_soon">This screen is built in a later phase.</string>
-    <string name="stub_open_sample_detail">Open sample film details</string>
     <string name="stub_film_id">Film ID: %1$d</string>
 </resources>

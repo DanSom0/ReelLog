@@ -86,6 +86,23 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 
 ---
 
+## P4
+
+### Extra files: `ui/components/EmptyState.kt` and `ui/components/FilmFormatting.kt`
+- Not in the design's file layout. `EmptyState` is shared by the Diary and Watchlist (illustration + title +
+  hint) so the two empty states look the same. `FilmFormatting` holds the date / rating / venue formatting
+  used by the lists, and later by Detail and Add/Edit, so each value is shown the same way everywhere.
+
+### One `FilmViewModel` exposes both lists
+- `diaryState` and `watchlistState` are separate `StateFlow<FilmListUiState>` in the one `FilmViewModel`
+  named in the design. `FilmListUiState` has an `isLoading` flag so the empty-state message doesn't flash
+  before Room's first result arrives.
+
+### Rating shown as text on Diary rows until P7
+- Rows show "★ 3.5" for now; the custom `StarRating` component replaces it in P7. Posters are added in P8.
+
+---
+
 ## Placeholder drawables to replace (Vector Asset Studio, P10)
 
 Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a
@@ -100,3 +117,5 @@ below, and overwrite. No code changes are needed because the code already uses t
 | `ic_add` | `DiaryScreen.kt`, `WatchlistScreen.kt` (FABs) | "+" Add film button | Add | P3 | ☐ |
 | `ic_arrow_back` | `AddEditFilmScreen.kt`, `FilmDetailScreen.kt` (top bar) | Back button | Arrow back (tick *Enable auto mirroring*) | P3 | ☐ |
 | `ic_edit` | `FilmDetailScreen.kt` (top bar) | Edit button | Edit | P3 | ☐ |
+| `ic_empty_diary` | `DiaryScreen.kt` (via `EmptyState`) | Empty Diary illustration (shown at 120dp) | Movie / Theaters | P4 | ☐ |
+| `ic_empty_watchlist` | `WatchlistScreen.kt` (via `EmptyState`) | Empty Watchlist illustration (shown at 120dp) | Bookmark add / Playlist add | P4 | ☐ |

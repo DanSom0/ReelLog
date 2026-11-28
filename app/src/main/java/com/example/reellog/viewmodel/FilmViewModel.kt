@@ -1,10 +1,12 @@
 // FilmViewModel.kt
-// Holds the state for the film lists (P4), the Add/Edit form with INSERT and UPDATE (P5; TMDB pre-fill P8),
-// Film Detail with DELETE (P6), and Undo after swipe-to-delete (P7).
+// Holds the state for:
+//  - the film lists (P4) and the random watchlist pick for shake / "Pick for me" (P9)
+//  - the Add/Edit form with INSERT and UPDATE (P5; TMDB pre-fill P8, film choice P8a)
+//  - Film Detail with DELETE (P6), and Undo after swipe-to-delete (P7)
 // It turns the repository's Room Flows into StateFlows the screens collect.
 // A ViewModel survives rotation, so lists aren't reloaded and typed form input isn't lost.
 // Data flow: Room Flow -> FilmRepository -> FilmViewModel (StateFlow) -> Screen; events go the other way.
-// Reference: GenAI see prompt (P4, P5, P6, P7, P8, P8a) in report
+// Reference: GenAI see prompt (P4, P5, P6, P7, P8, P8a, P9) in report
 package com.example.reellog.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -73,6 +75,12 @@ class FilmViewModel(private val repository: FilmRepository) : ViewModel() {
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = FilmListUiState()
             )
+
+    /**
+     * Shake / "Pick for me" (P9): a random film from the watchlist currently on screen,
+     * or null if the watchlist is empty.
+     */
+    fun randomWatchlistFilm(): Film? = watchlistState.value.films.randomOrNull()
 
     // ---------------------------------------------------------------------------------------------
     // Add/Edit form (P5)

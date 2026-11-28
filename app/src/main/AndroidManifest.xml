@@ -5,6 +5,12 @@
     <!-- Needed for TMDB search and poster downloads (P8). A normal permission: granted at install. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Shake-to-pick uses the accelerometer (P9). required="false": the app still installs on devices
+         without one, and the Watchlist then shows only the "Pick for me" button. -->
+    <uses-feature
+        android:name="android.hardware.sensor.accelerometer"
+        android:required="false" />
+
     <!-- android:name points Android at ReelLogApp, which creates the AppContainer (P2). -->
     <application
         android:name=".ReelLogApp"

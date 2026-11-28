@@ -2,7 +2,7 @@
 <!--
     strings.xml (English, default)
     All user-facing text in ReelLog. The Irish translation of every entry is in values-ga/strings.xml.
-    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a) in report
+    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a, P9) in report
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">ReelLog</string>
@@ -96,4 +96,9 @@
     <!-- Add/Edit film choice (P8a) -->
     <string name="action_change_film">Change film</string>
     <string name="action_enter_manually">Can\u2019t find it? Enter manually</string>
+
+    <!-- Shake to pick (P9) -->
+    <string name="shake_hint">Shake to pick a film</string>
+    <string name="action_pick_for_me">Pick for me</string>
+    <string name="watchlist_pick_empty">Add films to your watchlist first</string>
 </resources>

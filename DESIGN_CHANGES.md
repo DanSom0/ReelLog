@@ -251,6 +251,32 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 
 ---
 
+## P9
+
+### Shake detection details
+- Threshold: the phone counts as shaken when the acceleration vector's length minus gravity
+  (`SensorManager.GRAVITY_EARTH`) is over **12 m/s²** (about 1.2 g). Repeats within 1 s are ignored, as in the
+  design. `SENSOR_DELAY_UI` (about 60 ms between readings) is enough for a shake and uses less battery
+  than faster rates.
+- Lifecycle: a `DisposableEffect` adds a `LifecycleEventObserver` to the Watchlist's back-stack entry.
+  `ON_RESUME` starts the sensor, `ON_PAUSE` stops it (e.g. Detail opened on top, or app in background), and
+  `onDispose` stops it when the Watchlist leaves the screen (e.g. switching to the Diary tab).
+- `AndroidManifest.xml` declares the accelerometer with `<uses-feature … android:required="false" />`, so
+  the app still installs on devices without one.
+
+### Haptic feedback instead of the vibrator
+- The design says "short vibration/haptic feedback". The pick uses Compose's `LocalHapticFeedback`
+  (`HapticFeedbackType.Confirm`), which needs no `VIBRATE` permission and follows the user's system
+  touch-feedback setting.
+
+### Banner and "Pick for me"
+- The banner ("Shake to pick a film" + "Pick for me") is shown above the list when the watchlist has films.
+  When it's empty, the empty state shows instead, but shaking still works and gives the design's snackbar
+  "Add films to your watchlist first" (one snackbar at a time, however many shakes).
+- Without an accelerometer, the hint text is hidden and only the "Pick for me" button shows, as in the design.
+
+---
+
 ## Placeholder drawables to replace (Vector Asset Studio, P10)
 
 Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a

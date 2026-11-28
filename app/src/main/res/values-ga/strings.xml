@@ -3,7 +3,7 @@
     strings.xml (Irish / Gaeilge)
     Irish translation of values/strings.xml. Used automatically when the device language is Irish.
     Entries marked CHECK are ones the AI was less sure of; to be confirmed by a fluent speaker.
-    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a) in report
+    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a, P9) in report
 -->
 <resources>
     <!-- Bottom navigation tabs -->
@@ -100,4 +100,11 @@
     <string name="action_change_film">Athraigh an scannán</string>
     <!-- CHECK: "Ní féidir é a aimsiú? Cuir isteach tú féin é" -->
     <string name="action_enter_manually">Ní féidir é a aimsiú? Cuir isteach tú féin é</string>
+
+    <!-- Shake to pick (P9) -->
+    <!-- CHECK: "Croith an fón chun scannán a roghnú" (shake the phone to choose a film) -->
+    <string name="shake_hint">Croith an fón chun scannán a roghnú</string>
+    <!-- CHECK: "Roghnaigh ceann dom" (choose one for me) -->
+    <string name="action_pick_for_me">Roghnaigh ceann dom</string>
+    <string name="watchlist_pick_empty">Cuir scannáin le do liosta féachana ar dtús</string>
 </resources>

@@ -570,3 +570,44 @@ strings. No other changes. Build passed.
 - Checked the Save bar stays visible above the keyboard, and posters load in the Diary and on Detail through Coil (cached, so they reappear offline after the first load).
 - Changed the search debounce from 400 ms to 500 ms in SearchViewModel, because on my phone 400 ms fired a request mid-word while typing. 500 ms sends fewer TMDB requests and still feels instant.
 - Added my TMDB API key to local.properties (git-ignored) and confirmed it isn't in the repo.
+
+---
+
+## P9 — Shake to pick a random watchlist film
+
+**Prompt:**
+> **P9** | Shake detector + Pick for me + haptics.
+
+> ### Technical feature 2 — Sensor (accelerometer shake)
+> - `ShakeDetector` wraps `SensorManager`; threshold on acceleration magnitude minus gravity; ignore repeats within 1 s.
+> - Registered only while Watchlist is on screen (`DisposableEffect` + lifecycle), unregistered on leave — be ready to explain why (battery).
+> - On shake: pick a random watchlist film, short vibration/haptic feedback, navigate to its Detail.
+> - Empty watchlist → snackbar "Add films to your watchlist first". No accelerometer → hide shake hint, show "Pick for me" button only.
+
+> 2. **Watchlist** (list): […] Banner "Shake to pick a film". […] Shake or "Pick for me" button → random film → Film Detail.
+
+**Summary of output:**
+- `sensor/ShakeDetector.kt` (new): `SensorEventListener` around `SensorManager`'s accelerometer;
+  `sqrt(x² + y² + z²) − GRAVITY_EARTH > 12 m/s²` counts as a shake; 1 s cooldown with
+  `SystemClock.elapsedRealtime()`; `start()` / `stop()` (register / unregister, `SENSOR_DELAY_UI`);
+  `isAvailable` is false with no accelerometer.
+- `FilmViewModel.randomWatchlistFilm()`: `watchlistState.value.films.randomOrNull()`.
+- `WatchlistScreen`: `DisposableEffect` with a `LifecycleEventObserver` (start on `ON_RESUME`, stop on
+  `ON_PAUSE` and in `onDispose`); `rememberUpdatedState` so the detector always calls the latest callback;
+  `pickRandomFilm()` shared by shake and the button: haptic `Confirm` and navigate to Detail, or a snackbar
+  when the watchlist is empty (only one at a time). `PickBanner` above the list: "Shake to pick a film" plus a
+  "Pick for me" `FilledTonalButton`; hint hidden without an accelerometer.
+- `AndroidManifest.xml`: `<uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />`.
+- Strings in EN + GA (two Irish phrases marked `CHECK`). No new drawables.
+- Build and lint: passed with no warnings from the new code; EN and GA string keys match.
+
+**Files touched:** `sensor/ShakeDetector.kt`, `viewmodel/FilmViewModel.kt`, `ui/screens/WatchlistScreen.kt`,
+`AndroidManifest.xml`, `res/values/strings.xml`, `res/values-ga/strings.xml`, `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+**My changes:**
+
+- Tested shake on my phone with 3 films in the Watchlist: a shake opens a random film's Detail with a short vibration, and repeated shakes within 1 second don't open several screens.
+- Tested with an empty watchlist: shaking shows "Add films to your watchlist first".
+- Checked the sensor only listens on the Watchlist tab: shaking on Diary or Detail does nothing, because the listener is unregistered when the screen leaves (saves battery).
+- Tuned SHAKE_THRESHOLD in ShakeDetector.kt from 12f to 14f because on my phone walking triggered it. 
+- Tested the "Pick for me" button gives the same random pick without shaking.

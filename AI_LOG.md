@@ -1,15 +1,182 @@
 # AI Log — ReelLog
 
-Record of every GenAI-assisted phase (Claude Code). Code produced in a phase is marked
-`// Reference: GenAI see prompt (P<n>) in report`.
+Record of every GenAI-assisted step (Claude Code, model Claude Opus 5.5). Code produced in a phase is
+marked `// Reference: GenAI see prompt (P<n>) in report`.
+
+**How this log is organised**
+- **P0** is the full master prompt, given once at the start of the session.
+- **P1, P2, …** each quote that phase's task from the master prompt (its row in the phase table plus the
+  parts of the spec it implements). The short message that started the phase is listed as its *trigger*.
+- **P1a, P1b, …** are extra prompts I gave during a phase that produced or changed code, design or
+  documentation content, copied verbatim. Housekeeping prompts (e.g. "build", workflow or commit-message
+  preferences) are not logged.
+
+---
+
+## P0 — Master prompt (verbatim)
+
+````markdown
+# ReelLog — Build Prompt (paste into Claude Code at the root of the Android Studio project)
+
+You are my pair programmer for my Mobile Software Development CA (TU Dublin). I am building **ReelLog**, an offline film diary in Kotlin + Jetpack Compose. My design document is final; build to it. This is assessed individual work: I must be able to **explain and modify every line** in a viva, and the college forbids submitting an entirely AI-generated project. So:
+
+- Work in the **phases below, one at a time**. After each phase: build (`./gradlew assembleDebug`), fix errors, then **stop** and give me (a) what changed, file by file, (b) a plain-English explanation of how the new code works and how the data flows, (c) 3 questions an examiner is likely to ask about it, with short answers. Wait for me to say "next".
+- **Do not run `git commit`.** I review and commit myself after each phase, using the commit message you suggest.
+- Keep code simple enough for a 3rd-year student to defend. Prefer clear, well-commented code over clever code. Every file gets a header comment explaining its role.
+- Mark AI-assisted code with: `// Reference: GenAI see prompt (P<n>) in report`, where `P<n>` is the phase number.
+- Maintain two files at the project root as you go:
+  - `AI_LOG.md` — per phase: the prompt I gave (copy my message verbatim), a summary of your output, the files touched, and what I changed afterwards (leave a `My changes:` line for me to fill).
+  - `DESIGN_CHANGES.md` — any place the implementation differs from the design doc below, and why.
+- No hard-coded user-facing text anywhere. Every string goes in `values/strings.xml` **and** `values-ga/strings.xml` (Irish) in the same phase it is introduced.
+
+ - Don't run Gradle while I'm syncing in Android Studio. Ask me before building.
+
+---
+
+## Fixed technical constraints (marks are halved if these are wrong)
+
+- I have already created the project in **Android Studio Quail 2026.1.1 Patch 2** from the *Empty Activity* template. Do not recreate it. Package: `com.example.reellog`.
+- `libs.versions.toml`: `agp = "9.2.1"`, `kotlin = "2.2.10"`. compileSdk 37, targetSdk 36, minSdk **33**.
+- **Room + KSP at the latest stable versions** compatible with Kotlin 2.2.10 — check the actual current stable versions; do not guess. Use the version catalog for every dependency.
+- AGP 9 has built-in Kotlin support; follow its current setup (Compose compiler plugin, KSP) rather than older AGP 8 patterns. If a build fails because of plugin setup, explain the fix.
+- Material 3 only. No deprecated APIs (e.g. use `HorizontalDivider`, `SwipeToDismissBox`, type-safe Navigation Compose routes with `@Serializable`).
+
+## Things I do by hand (do not fake them — tell me when it's time)
+
+1. **Material Theme Builder**: I export light + dark schemes to `ui/theme/Color.kt` / `Theme.kt`. Seed colour is the deep red from my design (`#8B1A1A`-ish) with an amber accent. Until then, use placeholders and leave `// TODO: replace with Theme Builder export`.
+2. **Vector Asset Studio**: I create the vector drawables (nav bar icons, empty-state illustrations, star icons if needed, app icon). Tell me the exact names you expect (e.g. `ic_diary`, `ic_watchlist`, `ic_empty_diary`) and reference those `R.drawable` names. Do not use `Icons.Default.*` for these specific assets.
+3. **TMDB API key**: I put `TMDB_API_KEY=...` in `local.properties`. You expose it via `BuildConfig` and make sure `local.properties` is git-ignored.
+
+---
+
+## The app (from my design document)
+
+**Purpose:** private, offline-first film diary. Log films you've watched (date, where, rating, notes), keep a watchlist, and shake the phone to pick a random film from the watchlist.
+
+### Architecture (keep this layout)
+
+```
+com.example.reellog/
+├ MainActivity.kt            // Scaffold, NavHost, bottom bar
+├ ReelLogApp.kt + AppContainer.kt   // manual DI: database, Retrofit, repository
+├ ui/screens/  DiaryScreen, WatchlistScreen, AddEditFilmScreen, FilmDetailScreen
+├ ui/components/  StarRating.kt (custom), SwipeFilmRow.kt (swipe + undo), PosterImage.kt
+├ ui/theme/  Theme Builder output
+├ viewmodel/  FilmViewModel (list + CRUD state), SearchViewModel (TMDB search state)
+├ data/local/  Film.kt, FilmDao.kt, AppDatabase.kt, Converters if needed
+├ data/remote/  TmdbApi.kt, TmdbDtos.kt (Retrofit + kotlinx.serialization)
+├ data/repository/  FilmRepository.kt  // single source of truth
+└ sensor/  ShakeDetector.kt  // wraps SensorManager
+```
+
+Data flow: Room `Flow` → Repository → ViewModel `StateFlow` → Screen. Events go the other way. Screens never touch the DB or network. ViewModels survive rotation and use `viewModelScope`.
+
+### Database — one table `films` (entity `Film`)
+
+| field | type | notes |
+|---|---|---|
+| id | Int | PK, autoGenerate |
+| tmdbId | Int? | null if added manually |
+| title | String | required |
+| releaseYear | Int? | |
+| posterPath | String? | TMDB path only; Coil loads + caches |
+| overview | String? | synopsis |
+| status | String | `WATCHED` / `WATCHLIST` (use an enum + TypeConverter or a constant set) |
+| rating | Float? | 0.5–5, watched only |
+| watchedDate | Long? | epoch millis |
+| watchedAt | String? | `CINEMA` / `HOME` / `STREAMING` |
+| isRewatch | Boolean | default false |
+| notes | String? | |
+| dateAdded | Long | for watchlist sort |
+
+DAO: `getByStatus(status): Flow<List<Film>>` (Diary ordered by `watchedDate DESC`, Watchlist by `dateAdded DESC`), `getById(id): Flow<Film?>`, `@Insert`, `@Update`, `@Delete`. All four of INSERT / SELECT / UPDATE / DELETE must be visibly used in the app.
+
+### Screens
+
+1. **Diary** (start destination, list): `LazyColumn` of WATCHED films, newest first — poster thumbnail, title, star rating, date, venue. Tap → Film Detail. **Swipe left to delete** with an **Undo snackbar** (Undo re-INSERTs the same row). FAB "+" → Add Film. Empty state with vector illustration + text.
+2. **Watchlist** (list): `LazyColumn` of WATCHLIST films with date added. Banner "Shake to pick a film". FAB "+" → Add Film in watchlist mode. Shake or "Pick for me" button → random film → Film Detail.
+3. **Add/Edit Film** (input): TMDB search field with results (poster, title, year) → selecting one pre-fills title/year/poster/synopsis. Then: date picker (`DatePickerDialog`, defaults to today), "Watched at" `ExposedDropdownMenuBox`, custom **StarRating** (half stars, 0.5–5), Rewatch `Switch`, Notes field. Save button disabled until title + rating are valid (rating only required for WATCHED; watchlist mode hides watched-only fields). Edit mode pre-fills from DB and UPDATEs. Back with unsaved changes → "Discard changes?" `AlertDialog`.
+4. **Film Detail** (extra): large poster, title (year), rating, date, venue, synopsis, notes. Edit and Delete buttons; Delete asks for confirmation (`AlertDialog`) then DELETEs and returns. For WATCHLIST films, show "Mark as watched" → opens Add/Edit pre-filled, saving UPDATEs status to WATCHED with rating/date.
+
+Bottom `NavigationBar` with Diary + Watchlist tabs (hidden on Add/Edit and Detail). Proper back stack (`popUpTo`, `launchSingleTop`, `restoreState`).
+
+### Technical feature 1 — Network (TMDB)
+
+- Retrofit + kotlinx.serialization converter + OkHttp; `GET /3/search/movie?query=...`. Poster base `https://image.tmdb.org/t/p/w342`.
+- Debounce typing (~400 ms) in `SearchViewModel`; expose a sealed UI state: `Idle / Loading / Success(results) / Empty / Error`.
+- No internet or API error → message "Can't reach TMDB: enter details manually", and the form still works fully offline (manual entry).
+- Coil 3 for posters with placeholder + error vector drawable and `contentDescription` = film title.
+- `INTERNET` permission in the manifest.
+
+### Technical feature 2 — Sensor (accelerometer shake)
+
+- `ShakeDetector` wraps `SensorManager`; threshold on acceleration magnitude minus gravity; ignore repeats within 1 s.
+- Registered only while Watchlist is on screen (`DisposableEffect` + lifecycle), unregistered on leave — be ready to explain why (battery).
+- On shake: pick a random watchlist film, short vibration/haptic feedback, navigate to its Detail.
+- Empty watchlist → snackbar "Add films to your watchlist first". No accelerometer → hide shake hint, show "Pick for me" button only.
+
+### Extra UI feature (not in labs)
+
+- Custom `StarRating` composable: tappable + draggable half stars, 48dp touch targets, and semantics so TalkBack reads "Rating: 3.5 out of 5" and supports adjust actions.
+- Swipe-to-delete row with animated background + Undo snackbar.
+
+### Polish that moves the grade to "Excellent" (do these in the polish phase, not before)
+
+- Light/dark theme from Theme Builder; respects system setting.
+- Meaningful animations: `AnimatedVisibility` for search results/empty states, `animateItem()` in the lists, a shared-element or crossfade transition from list poster to Detail poster if it stays simple.
+- Accessibility: `contentDescription` on all images/icons (decorative ones null), headings marked with `semantics { heading() }`, 48dp targets, works at 200% font scale, contrast from Theme Builder, merged semantics on list rows so TalkBack reads a row as one item.
+- Irish (`values-ga`) complete for every string, including plurals and content descriptions. Use natural Irish; flag any phrase you're unsure of so I can check it.
+
+---
+
+## Phases (each = one commit I make)
+
+Order is set so a gradable app exists as early as possible.
+
+| # | Phase | Suggested commit |
+|---|---|---|
+| P1 | Version catalog + Gradle: Room, KSP, Navigation (type-safe), Lifecycle/ViewModel Compose, kotlinx.serialization, Retrofit, OkHttp, Coil 3. Build passes. | `Add dependencies for Room, Navigation, Retrofit, Coil` |
+| P2 | `Film` entity, `FilmDao`, `AppDatabase`, `FilmRepository`, `AppContainer`/Application class. | `Add Room database, DAO and repository` |
+| P3 | Navigation skeleton: routes, `NavHost`, bottom bar, four placeholder screens, strings in EN + GA. | `Add navigation with bottom bar and screen stubs` |
+| P4 | `FilmViewModel` + Diary and Watchlist lists from Room, empty states. | `Show diary and watchlist from Room` |
+| P5 | Add/Edit screen with manual entry, date picker, dropdown, switch, validation, INSERT + UPDATE, discard dialog. | `Add add/edit film screen with validation` |
+| P6 | Film Detail, delete with confirm, Mark as watched. | `Add film detail with edit, delete, mark watched` |
+| P7 | Custom `StarRating` + swipe-to-delete with Undo. | `Add star rating component and swipe to delete with undo` |
+| P8 | TMDB search (Retrofit, debounce, states, offline fallback) + Coil posters. | `Add TMDB search and poster loading` |
+| P9 | Shake detector + Pick for me + haptics. | `Add shake to pick random watchlist film` |
+| P10 | Theme Builder + vector asset hook-up (after I export them), dark mode check. | `Apply Theme Builder theme and vector assets` |
+| P11 | Accessibility + animations + complete Irish translation pass. | `Accessibility, animations and Irish translation` |
+| P12 | Code review: remove dead code, check every file has comments and references, Logcat clean, final `DESIGN_CHANGES.md` + `AI_LOG.md`. | `Tidy code, comments and documentation` |
+
+---
+
+## After P12, give me
+
+1. **Screencast script (1–3 min, narrated)** that shows every deliverable in order: CRUD (insert, list, update, delete + undo), TMDB search + offline fallback, shake pick, star rating, swipe, Irish language switch, dark mode, TalkBack reading a row, Theme Builder + Vector Asset proof.
+2. **Viva crib sheet**: architecture in 5 sentences; how a film goes from the Save tap to the Diary list; why Flow/StateFlow; why the sensor is unregistered; how the API key is kept out of GitHub; what I'd do next (Tag table many-to-many, export/backup).
+3. A checklist mapping each brief requirement to the file(s) that satisfy it.
+
+Start with P1. First, read `gradle/libs.versions.toml`, both `build.gradle.kts` files and `AndroidManifest.xml` and tell me what's there before changing anything.
+````
+
+**Output:** Read `libs.versions.toml`, both `build.gradle.kts` files, `AndroidManifest.xml`, plus
+`settings.gradle.kts`, `gradle.properties`, `.gitignore` and the wrapper, and reported what was there and the
+plan for P1. No files changed.
 
 ---
 
 ## P1 — Dependencies (version catalog + Gradle)
 
-**Prompt (verbatim):**
-> The full ReelLog build prompt (pasted at the start of the session, see appendix of report), followed by:
-> "Go ahead with P1."
+**Phase task (from P0):**
+> **P1** | Version catalog + Gradle: Room, KSP, Navigation (type-safe), Lifecycle/ViewModel Compose, kotlinx.serialization, Retrofit, OkHttp, Coil 3. Build passes.
+
+> `libs.versions.toml`: `agp = "9.2.1"`, `kotlin = "2.2.10"`. compileSdk 37, targetSdk 36, minSdk **33**.
+> **Room + KSP at the latest stable versions** compatible with Kotlin 2.2.10 — check the actual current stable versions; do not guess. Use the version catalog for every dependency.
+> AGP 9 has built-in Kotlin support; follow its current setup (Compose compiler plugin, KSP) rather than older AGP 8 patterns.
+
+> **TMDB API key**: I put `TMDB_API_KEY=...` in `local.properties`. You expose it via `BuildConfig` and make sure `local.properties` is git-ignored.
+
+**Trigger:** "Go ahead with P1."
 
 **Summary of output:**
 - Checked current stable versions directly in Google Maven and Maven Central (2026-11-28),
@@ -18,17 +185,69 @@ Record of every GenAI-assisted phase (Claude Code). Code produced in a phase is 
 - Added Room 2.8.5 (+ Room Gradle plugin, schema export), KSP 2.3.14, Navigation Compose 2.10.2,
   Lifecycle 2.11.1 (runtime-compose, viewmodel-compose), kotlinx-serialization 1.9.0 + plugin,
   Retrofit 3.0.0 + kotlinx-serialization converter, OkHttp 5.5.1 and Coil 3.3.0 (compose + network-okhttp).
-- Turned on `buildConfig` and added `BuildConfig.TMDB_API_KEY`, read from git-ignored `local.properties`.
+- Turned on `buildConfig` and added `BuildConfig.TMDB_API_KEY`, read from git-ignored `local.properties`
+  (checked with `git check-ignore`; the file isn't tracked).
 - Header comments added to the Gradle files explaining their role.
-
-**Follow-up prompt (verbatim):**
-> "Add an entry to DESIGN_CHANGES.md explaining the Room 2.8.5 vs Room 3 decision and the Coil/serialization versions, with the Kotlin 2.2.10 reason."
-
-**Build:** `./gradlew assembleDebug` succeeded first time, with no compiler warnings. The resolved
-kotlin-stdlib is 2.2.21, still on the Kotlin 2.2 line.
+- Build: `./gradlew assembleDebug` succeeded first time, with no compiler warnings. The resolved
+  kotlin-stdlib is 2.2.21, still on the Kotlin 2.2 line.
 
 **Files touched:** `gradle/libs.versions.toml`, `build.gradle.kts`, `app/build.gradle.kts`,
 `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+### P1a — Document the version decisions
+**Prompt (verbatim):**
+> "Add an entry to DESIGN_CHANGES.md explaining the Room 2.8.5 vs Room 3 decision and the Coil/serialization versions, with the Kotlin 2.2.10 reason."
+
+**Output:** Rewrote the P1 section of `DESIGN_CHANGES.md` into one entry: the Kotlin 2.2.10 constraint,
+a version table (newest stable vs version used, and why) for Coil, kotlinx-serialization and Room, and three
+reasons for Room 2.8.5 over Room 3 (Kotlin version, separate API, viva-defensible).
+**Files touched:** `DESIGN_CHANGES.md`
+
+**My changes:**
+
+---
+
+## P2 — Room database, DAO and repository
+
+**Phase task (from P0):**
+> **P2** | `Film` entity, `FilmDao`, `AppDatabase`, `FilmRepository`, `AppContainer`/Application class.
+
+> **Database — one table `films` (entity `Film`)**: id (Int, PK, autoGenerate), tmdbId (Int?, null if added manually), title (String, required), releaseYear (Int?), posterPath (String?, TMDB path only; Coil loads + caches), overview (String?, synopsis), status (String, `WATCHED` / `WATCHLIST` (use an enum + TypeConverter or a constant set)), rating (Float?, 0.5–5, watched only), watchedDate (Long?, epoch millis), watchedAt (String?, `CINEMA` / `HOME` / `STREAMING`), isRewatch (Boolean, default false), notes (String?), dateAdded (Long, for watchlist sort)
+>
+> DAO: `getByStatus(status): Flow<List<Film>>` (Diary ordered by `watchedDate DESC`, Watchlist by `dateAdded DESC`), `getById(id): Flow<Film?>`, `@Insert`, `@Update`, `@Delete`.
+
+> `ReelLogApp.kt + AppContainer.kt   // manual DI: database, Retrofit, repository` … `data/repository/  FilmRepository.kt  // single source of truth`
+>
+> Data flow: Room `Flow` → Repository → ViewModel `StateFlow` → Screen. Events go the other way. Screens never touch the DB or network.
+
+**Trigger:** "move onto P2"
+
+**Summary of output:**
+- `Film` entity matching the design table, with `FilmStatus` and `WatchedAt` enums.
+- `Converters` stores the enums as their names (TEXT).
+- `FilmDao` with `getByStatus` (one query; a `CASE` sorts the Diary by `watchedDate` and the
+  Watchlist by `dateAdded`, newest first), `getById`, and `@Insert` / `@Update` / `@Delete` as
+  suspend functions. Reads return `Flow`.
+- `AppDatabase` (version 1, schema exported to `app/schemas/`).
+- `FilmRepository` wraps the DAO, the only data entry point for ViewModels.
+- `AppContainer` (manual DI, lazy database) and `ReelLogApp` (Application class), registered in the manifest.
+- No UI or strings in this phase.
+- Build: `./gradlew assembleDebug` succeeded with no warnings. Room exported the schema to
+  `app/schemas/com.example.reellog.data.local.AppDatabase/1.json`; the generated `CREATE TABLE` matches
+  the design table (enums stored as TEXT, `isRewatch` as INTEGER 0/1).
+
+**Files touched:** `data/local/Film.kt`, `data/local/Converters.kt`, `data/local/FilmDao.kt`,
+`data/local/AppDatabase.kt`, `data/repository/FilmRepository.kt`, `AppContainer.kt`, `ReelLogApp.kt`,
+`AndroidManifest.xml`, `AI_LOG.md`, `DESIGN_CHANGES.md`, `app/schemas/.../1.json` (generated)
+
+### P2a — Restructure the AI log
+**Prompt (verbatim):**
+> "In AI_LOG.md: add the full master prompt once at the top as P0. For each phase entry, write the prompt as the specific task for that phase (quoted from the master prompt's phase table and spec), not just "next". Also log any extra prompts I give (fixes, questions) as sub-entries like P2a, P2b."
+
+**Output:** Restructured this file: P0 holds the full master prompt; each phase quotes its task from P0
+and lists the short message that started it as the trigger; extra prompts are logged as lettered
+sub-entries (P1a, P2a).
+**Files touched:** `AI_LOG.md`
 
 **My changes:**
 None, reviewed versions

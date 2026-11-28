@@ -46,3 +46,21 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 ### TMDB API key exposed in P1 (planned for P8)
 - `BuildConfig.TMDB_API_KEY` is set up in the Gradle phase because it is build configuration. If the key
   is missing it defaults to an empty string, so the build never fails without a key.
+
+---
+
+## P2
+
+### `status` and `watchedAt` are Kotlin enums with TypeConverters
+- **Design:** "`WATCHED` / `WATCHLIST` (use an enum + TypeConverter or a constant set)".
+- **Implementation:** enums `FilmStatus` and `WatchedAt`, stored as TEXT by `Converters.kt`.
+- **Why:** with enums the compiler rejects invalid values (a typo like `"WATCHLST"` can't compile), while
+  the database still holds readable text. The column type is still a string, as in the design table.
+
+### Repository has named methods for each list
+- `FilmRepository.getDiary()` / `getWatchlist()` call the design's single DAO query `getByStatus(status)`.
+  This keeps the ViewModels simple and the DAO exactly as designed.
+
+### AppContainer holds only the database and repository for now
+- The design puts Retrofit in `AppContainer` too. It's added in P8 with the TMDB code, so no unused
+  network objects exist before then.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ic_edit: Edit button on Film Detail
+    TODO: TEMPORARY PLACEHOLDER. Replace with a Vector Asset Studio export using the same name
+    (File > New > Vector Asset, name "ic_edit", overwrite). Reference: GenAI see prompt (P3) in report
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M4,20v-4L15,5l4,4L8,20z" />
+</vector>

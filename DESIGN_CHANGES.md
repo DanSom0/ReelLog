@@ -64,3 +64,39 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 ### AppContainer holds only the database and repository for now
 - The design puts Retrofit in `AppContainer` too. It's added in P8 with the TMDB code, so no unused
   network objects exist before then.
+
+---
+
+## P3
+
+### Extra file: `ui/navigation/Routes.kt`
+- Not in the design's file layout. The four `@Serializable` route types are kept in their own file so
+  `MainActivity.kt` stays focused on the Scaffold, NavHost and bottom bar (as the design describes it).
+
+### Icons are vector drawables, not `Icons.*`
+- Material 3 1.4 (from the Compose BOM) no longer includes the `material-icons` library, and Google now
+  recommends Material Symbols as vector drawables. So, besides the design's nav icons, the Back, Add and
+  Edit icons are also `R.drawable` assets (`ic_arrow_back`, `ic_add`, `ic_edit`) made in Vector Asset Studio.
+- Until then, they are temporary placeholder shapes, each marked `TODO` in the XML, like the
+  Theme Builder placeholder approach.
+
+### One Add/Edit route for four modes
+- `AddEditRoute(filmId, watchlistMode, markAsWatched)` serves add-watched, add-to-watchlist, edit and
+  mark-as-watched, matching the design's single Add/Edit screen.
+
+---
+
+## Placeholder drawables to replace (Vector Asset Studio, P10)
+
+Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a
+`TODO: TEMPORARY PLACEHOLDER` comment. To replace one: **File → New → Vector Asset**, type the exact name
+below, and overwrite. No code changes are needed because the code already uses these `R.drawable` names.
+*(This section stays at the bottom of the file and is updated whenever a placeholder is added.)*
+
+| Name | Used in | What it is | Suggested Material Symbol | Added | Replaced? |
+|---|---|---|---|---|---|
+| `ic_diary` | `MainActivity.kt` (bottom bar) | Diary tab icon | Book / Menu book | P3 | ☐ |
+| `ic_watchlist` | `MainActivity.kt` (bottom bar) | Watchlist tab icon | Bookmark | P3 | ☐ |
+| `ic_add` | `DiaryScreen.kt`, `WatchlistScreen.kt` (FABs) | "+" Add film button | Add | P3 | ☐ |
+| `ic_arrow_back` | `AddEditFilmScreen.kt`, `FilmDetailScreen.kt` (top bar) | Back button | Arrow back (tick *Enable auto mirroring*) | P3 | ☐ |
+| `ic_edit` | `FilmDetailScreen.kt` (top bar) | Edit button | Edit | P3 | ☐ |

@@ -251,3 +251,52 @@ sub-entries (P1a, P2a).
 
 **My changes:**
 None, reviewed versions
+
+---
+
+## P3 — Navigation skeleton
+
+**Phase task (from P0):**
+> **P3** | Navigation skeleton: routes, `NavHost`, bottom bar, four placeholder screens, strings in EN + GA.
+
+> Bottom `NavigationBar` with Diary + Watchlist tabs (hidden on Add/Edit and Detail). Proper back stack (`popUpTo`, `launchSingleTop`, `restoreState`).
+
+> Material 3 only. No deprecated APIs (e.g. use `HorizontalDivider`, `SwipeToDismissBox`, type-safe Navigation Compose routes with `@Serializable`).
+
+> **Vector Asset Studio**: I create the vector drawables (nav bar icons, empty-state illustrations, star icons if needed, app icon). Tell me the exact names you expect (e.g. `ic_diary`, `ic_watchlist`, `ic_empty_diary`) and reference those `R.drawable` names. Do not use `Icons.Default.*` for these specific assets.
+
+> No hard-coded user-facing text anywhere. Every string goes in `values/strings.xml` **and** `values-ga/strings.xml` (Irish) in the same phase it is introduced.
+
+**Trigger:** "next"
+
+**Summary of output:**
+- `ui/navigation/Routes.kt`: `@Serializable` routes: `DiaryRoute`, `WatchlistRoute` (data objects),
+  `AddEditRoute(filmId?, watchlistMode, markAsWatched)` covering add / add-to-watchlist / edit / mark-as-watched,
+  and `DetailRoute(filmId)`.
+- `MainActivity.kt`: outer `Scaffold` with a `NavigationBar` (shown only on the two tabs), a `NavHost`
+  with `composable<Route>` entries and `toRoute()` for arguments, and a `navigateToTab()` helper using
+  `popUpTo(start) { saveState }`, `launchSingleTop`, `restoreState`. `consumeWindowInsets` stops the
+  system-bar padding being applied twice.
+- Four placeholder screens, each with its own `Scaffold` + `TopAppBar`, and buttons wired to real navigation
+  (FABs to Add/Edit, Back, Edit, and a temporary "Open sample film details" button on Diary to test the Detail route).
+- `values/strings.xml` + new `values-ga/strings.xml`. Uncertain Irish is marked `CHECK`.
+- Temporary placeholder vector drawables `ic_diary`, `ic_watchlist`, `ic_add`, `ic_arrow_back`, `ic_edit`,
+  each with a TODO to replace via Vector Asset Studio under the same name.
+- Build: passed; two Kotlin annotation-target warnings fixed with `@param:`. `lintDebug`: no missing-translation
+  or hard-coded-text issues.
+
+**Files touched:** `MainActivity.kt`, `ui/navigation/Routes.kt`, `ui/screens/DiaryScreen.kt`,
+`ui/screens/WatchlistScreen.kt`, `ui/screens/AddEditFilmScreen.kt`, `ui/screens/FilmDetailScreen.kt`,
+`res/values/strings.xml`, `res/values-ga/strings.xml`, `res/drawable/ic_diary.xml`, `ic_watchlist.xml`,
+`ic_add.xml`, `ic_arrow_back.xml`, `ic_edit.xml`, `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+### P3a — Placeholder drawable list
+**Prompt (verbatim):**
+> "Keep a list of every placeholder drawable you create (name + where it's used) at the bottom of DESIGN_CHANGES.md, so I can replace them all in Vector Asset Studio at P10."
+
+**Output:** Added a "Placeholder drawables to replace" table as the last section of `DESIGN_CHANGES.md`:
+name, where it's used, what it is, suggested Material Symbol, phase added, and a replaced checkbox for the
+five P3 placeholders. Future placeholders are added to the same table.
+**Files touched:** `DESIGN_CHANGES.md`
+
+**My changes:**

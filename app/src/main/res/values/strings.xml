@@ -1,3 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings.xml (English, default)
+    All user-facing text in ReelLog. The Irish translation of every entry is in values-ga/strings.xml.
+    Reference: GenAI see prompt (P3) in report
+-->
 <resources>
-    <string name="app_name">ReelLog</string>
+    <string name="app_name" translatable="false">ReelLog</string>
+
+    <!-- Bottom navigation tabs (also used as the tab screens' titles) -->
+    <string name="nav_diary">Diary</string>
+    <string name="nav_watchlist">Watchlist</string>
+
+    <!-- Add/Edit screen titles, one per mode -->
+    <string name="title_add_film">Add film</string>
+    <string name="title_add_to_watchlist">Add to watchlist</string>
+    <string name="title_edit_film">Edit film</string>
+    <string name="title_mark_watched">Mark as watched</string>
+
+    <!-- Film Detail -->
+    <string name="title_film_detail">Film details</string>
+    <string name="action_edit">Edit</string>
+
+    <!-- Content descriptions (read by TalkBack) -->
+    <string name="cd_add_film">Add film</string>
+    <string name="cd_add_to_watchlist">Add film to watchlist</string>
+    <string name="cd_back">Back</string>
+
+    <!-- Temporary placeholder text for screen stubs (P3); removed as each screen is built -->
+    <string name="stub_coming_soon">This screen is built in a later phase.</string>
+    <string name="stub_open_sample_detail">Open sample film details</string>
+    <string name="stub_film_id">Film ID: %1$d</string>
 </resources>

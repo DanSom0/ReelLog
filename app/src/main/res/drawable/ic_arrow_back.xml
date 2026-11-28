@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ic_arrow_back: Back button in top bars (mirrors automatically for right-to-left languages)
+    TODO: TEMPORARY PLACEHOLDER. Replace with a Vector Asset Studio export using the same name
+    (File > New > Vector Asset, name "ic_arrow_back", overwrite). Reference: GenAI see prompt (P3) in report
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:autoMirrored="true">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M15.4,7.4L14,6l-6,6l6,6l1.4,-1.4L10.8,12z" />
+</vector>

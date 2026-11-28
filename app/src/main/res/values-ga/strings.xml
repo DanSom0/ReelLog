@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    strings.xml (Irish / Gaeilge)
+    Irish translation of values/strings.xml. Used automatically when the device language is Irish.
+    Entries marked CHECK are ones the AI was less sure of; to be confirmed by a fluent speaker.
+    Reference: GenAI see prompt (P3) in report
+-->
+<resources>
+    <!-- Bottom navigation tabs -->
+    <string name="nav_diary">Dialann</string>
+    <!-- CHECK: "liosta féachana" (list for watching); alternative "liosta faire" -->
+    <string name="nav_watchlist">Liosta féachana</string>
+
+    <!-- Add/Edit screen titles -->
+    <string name="title_add_film">Cuir scannán leis</string>
+    <string name="title_add_to_watchlist">Cuir leis an liosta féachana</string>
+    <string name="title_edit_film">Cuir an scannán in eagar</string>
+    <!-- CHECK: "Marcáil mar feicthe" (mark as seen) -->
+    <string name="title_mark_watched">Marcáil mar feicthe</string>
+
+    <!-- Film Detail -->
+    <string name="title_film_detail">Sonraí an scannáin</string>
+    <string name="action_edit">Cuir in eagar</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_add_film">Cuir scannán leis</string>
+    <string name="cd_add_to_watchlist">Cuir scannán leis an liosta féachana</string>
+    <string name="cd_back">Siar</string>
+
+    <!-- Temporary placeholder text (P3) -->
+    <string name="stub_coming_soon">Tógfar an scáileán seo i gcéim níos déanaí.</string>
+    <!-- CHECK: genitive "scannáin shamplaigh" (temporary string, removed in P4) -->
+    <string name="stub_open_sample_detail">Oscail sonraí scannáin shamplaigh</string>
+    <string name="stub_film_id">Aitheantas an scannáin: %1$d</string>
+</resources>

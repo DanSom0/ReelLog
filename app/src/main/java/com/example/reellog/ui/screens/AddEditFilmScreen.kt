@@ -1,26 +1,35 @@
 // AddEditFilmScreen.kt
-// The Add/Edit Film form (manual entry). One screen handles four cases, chosen by the route:
+// The Add/Edit Film form. One screen handles four cases, chosen by the route:
 // add a watched film, add to the watchlist, edit an existing film, or mark a watchlist film as watched.
-// Fields: title, release year, and for watched films only: date (DatePickerDialog), "Watched at"
-// (ExposedDropdownMenuBox), rating (custom StarRating), Rewatch (Switch); then notes.
-// Save is enabled only when the form is valid; it INSERTs or UPDATEs via FilmViewModel.
+// Layout (P8a):
+//  - Adding: at first only the TMDB search box. Picking a result shows a read-only film card (poster,
+//    title, year, synopsis) with "Change film". "Can't find it? Enter manually" (or TMDB being unreachable)
+//    reveals editable title, year and synopsis fields instead: the offline fallback.
+//  - Editing / marking as watched: the read-only card if the film came from TMDB, otherwise the manual fields.
+//  - Personal fields appear once there's a film: for watched films date (DatePickerDialog), "Watched at"
+//    (ExposedDropdownMenuBox), rating (custom StarRating), Rewatch (Switch); then notes.
+//  - Save sits in a fixed bottom bar, always visible, enabled only when the form is valid.
 // Back with unsaved changes asks "Discard changes?".
-// The form values live in FilmViewModel (survive rotation); this file only draws them and sends changes.
-// TMDB search is added above the form in P8.
-// Reference: GenAI see prompt (P5, P7) in report
+// Form state lives in FilmViewModel and search state in SearchViewModel; this file only draws them and sends events.
+// Reference: GenAI see prompt (P5, P7, P8, P8a) in report
 package com.example.reellog.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -34,10 +43,14 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,9 +65,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -62,6 +77,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.reellog.R
 import com.example.reellog.data.local.WatchedAt
+import com.example.reellog.data.remote.TmdbMovieDto
+import com.example.reellog.ui.components.PosterImage
 import com.example.reellog.ui.components.StarRating
 import com.example.reellog.ui.components.formatRating
 import com.example.reellog.ui.components.formatWatchedDate
@@ -69,6 +86,8 @@ import com.example.reellog.ui.components.labelRes
 import com.example.reellog.viewmodel.FilmFormState
 import com.example.reellog.viewmodel.FilmViewModel
 import com.example.reellog.viewmodel.MIN_RELEASE_YEAR
+import com.example.reellog.viewmodel.SearchUiState
+import com.example.reellog.viewmodel.SearchViewModel
 import com.example.reellog.viewmodel.maxReleaseYear
 import com.example.reellog.viewmodel.todayUtcMillis
 
@@ -80,12 +99,20 @@ fun AddEditFilmScreen(
     markAsWatched: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: FilmViewModel = viewModel(factory = FilmViewModel.Factory)
+    viewModel: FilmViewModel = viewModel(factory = FilmViewModel.Factory),
+    searchViewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory)
 ) {
     // Set up the form once from the route's arguments (startForm ignores repeat calls after rotation).
     LaunchedEffect(Unit) { viewModel.startForm(filmId, watchlistMode, markAsWatched) }
 
     val form by viewModel.formState.collectAsStateWithLifecycle()
+    val searchQuery by searchViewModel.query.collectAsStateWithLifecycle()
+    val searchState by searchViewModel.uiState.collectAsStateWithLifecycle()
+
+    // Offline fallback: if TMDB can't be reached, open the manual fields automatically (P8a).
+    LaunchedEffect(searchState) {
+        if (searchState is SearchUiState.Error) viewModel.startManualEntry()
+    }
 
     // After a successful save, leave the screen.
     LaunchedEffect(form?.isSaved) {
@@ -118,15 +145,36 @@ fun AddEditFilmScreen(
                     }
                 }
             )
+        },
+        // Save is fixed at the bottom so it's always visible, however long the form is (P8a).
+        bottomBar = {
+            form?.let { current -> SaveBar(enabled = current.canSave, onSave = viewModel::saveForm) }
         }
     ) { innerPadding ->
         // form is null only while an existing film is loading from Room (a split second).
         form?.let { current ->
+            val isAdding = filmId == null
             FilmForm(
                 form = current,
                 onChange = viewModel::updateForm,
-                onSave = viewModel::saveForm,
-                modifier = Modifier.padding(innerPadding)
+                modifier = Modifier.padding(innerPadding),
+                // Search and "Change film" are only offered when adding a new film.
+                searchSection = if (isAdding) {
+                    {
+                        TmdbSearchSection(
+                            query = searchQuery,
+                            state = searchState,
+                            showManualEntryButton = !current.isManualEntry,
+                            onQueryChange = searchViewModel::onQueryChange,
+                            onResultClick = { result ->
+                                viewModel.applySearchResult(result)
+                                searchViewModel.clear()
+                            },
+                            onEnterManually = viewModel::startManualEntry
+                        )
+                    }
+                } else null,
+                onChangeFilm = if (isAdding) viewModel::clearFilmChoice else null
             )
         }
     }
@@ -150,88 +198,164 @@ fun AddEditFilmScreen(
     }
 }
 
-/** The scrolling form. Every change is sent to the ViewModel as a copy() of the state. */
+/**
+ * The scrolling form. Every change is sent to the ViewModel as a copy() of the state.
+ * Top part: the read-only film card (TMDB film), or the search box and/or manual fields.
+ * Bottom part: the personal fields, shown once there's a film.
+ */
 @Composable
 private fun FilmForm(
     form: FilmFormState,
     onChange: ((FilmFormState) -> FilmFormState) -> Unit,
-    onSave: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchSection: (@Composable () -> Unit)? = null,
+    onChangeFilm: (() -> Unit)? = null
 ) {
-    // Only show "Title is required" after the user has typed in the field, not on a fresh form.
-    var titleTouched by rememberSaveable { mutableStateOf(false) }
-    val showTitleError = titleTouched && !form.isTitleValid
-
     Column(
         modifier = modifier
             .fillMaxSize()
-            .imePadding()                         // keeps fields above the keyboard
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        OutlinedTextField(
-            value = form.title,
-            onValueChange = { text -> titleTouched = true; onChange { it.copy(title = text) } },
-            label = { Text(stringResource(R.string.label_title)) },
-            isError = showTitleError,
-            supportingText = if (showTitleError) {
-                { Text(stringResource(R.string.error_title_required)) }
-            } else null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = form.releaseYear,
-            // Accept digits only, at most 4.
-            onValueChange = { text ->
-                if (text.length <= 4 && text.all { it.isDigit() }) onChange { it.copy(releaseYear = text) }
-            },
-            label = { Text(stringResource(R.string.label_release_year)) },
-            isError = !form.isYearValid,
-            supportingText = if (!form.isYearValid) {
-                { Text(stringResource(R.string.error_year_invalid, MIN_RELEASE_YEAR, maxReleaseYear)) }
-            } else null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        // Watched-only fields are hidden in watchlist mode.
-        if (!form.isWatchlistMode) {
-            WatchedDateField(
-                dateMillis = form.watchedDate,
-                onDateChange = { date -> onChange { it.copy(watchedDate = date) } }
-            )
-            VenueDropdown(
-                selected = form.watchedAt,
-                onSelect = { venue -> onChange { it.copy(watchedAt = venue) } }
-            )
-            RatingInput(
-                rating = form.rating,
-                onRatingChange = { rating -> onChange { it.copy(rating = rating) } }
-            )
-            RewatchSwitch(
-                checked = form.isRewatch,
-                onCheckedChange = { checked -> onChange { it.copy(isRewatch = checked) } }
-            )
+        if (form.tmdbId != null) {
+            // A TMDB film: title, year and synopsis come from TMDB and can't be edited.
+            FilmCard(form = form, onChangeFilm = onChangeFilm)
+        } else {
+            searchSection?.invoke()
+            if (form.isManualEntry) ManualFilmFields(form = form, onChange = onChange)
         }
 
-        OutlinedTextField(
-            value = form.notes,
-            onValueChange = { text -> onChange { it.copy(notes = text) } },
-            label = { Text(stringResource(R.string.label_notes)) },
-            minLines = 3,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            modifier = Modifier.fillMaxWidth()
-        )
+        if (form.hasFilm) {
+            // Watched-only fields are hidden in watchlist mode.
+            if (!form.isWatchlistMode) {
+                WatchedDateField(
+                    dateMillis = form.watchedDate,
+                    onDateChange = { date -> onChange { it.copy(watchedDate = date) } }
+                )
+                VenueDropdown(
+                    selected = form.watchedAt,
+                    onSelect = { venue -> onChange { it.copy(watchedAt = venue) } }
+                )
+                RatingInput(
+                    rating = form.rating,
+                    onRatingChange = { rating -> onChange { it.copy(rating = rating) } }
+                )
+                RewatchSwitch(
+                    checked = form.isRewatch,
+                    onCheckedChange = { checked -> onChange { it.copy(isRewatch = checked) } }
+                )
+            }
 
+            OutlinedTextField(
+                value = form.notes,
+                onValueChange = { text -> onChange { it.copy(notes = text) } },
+                label = { Text(stringResource(R.string.label_notes)) },
+                minLines = 3,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+/** Read-only card for a TMDB film: poster, title, year and synopsis, plus "Change film" when adding. */
+@Composable
+private fun FilmCard(form: FilmFormState, onChangeFilm: (() -> Unit)?) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                PosterImage(
+                    posterPath = form.posterPath,
+                    title = form.title,
+                    modifier = Modifier.width(96.dp).aspectRatio(2f / 3f)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(form.title, style = MaterialTheme.typography.titleLarge)
+                    if (form.releaseYear.isNotBlank()) {
+                        Text(
+                            form.releaseYear,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (form.overview.isNotBlank()) {
+                Text(form.overview, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (onChangeFilm != null) {
+                TextButton(onClick = onChangeFilm, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(R.string.action_change_film))
+                }
+            }
+        }
+    }
+}
+
+/** Editable title, year and synopsis for a film that isn't from TMDB (manual entry / offline fallback). */
+@Composable
+private fun ManualFilmFields(form: FilmFormState, onChange: ((FilmFormState) -> FilmFormState) -> Unit) {
+    // Only show "Title is required" after the user has typed in the field, not when it first appears.
+    var titleTouched by rememberSaveable { mutableStateOf(false) }
+    val showTitleError = titleTouched && !form.isTitleValid
+
+    OutlinedTextField(
+        value = form.title,
+        onValueChange = { text -> titleTouched = true; onChange { it.copy(title = text) } },
+        label = { Text(stringResource(R.string.label_title)) },
+        isError = showTitleError,
+        supportingText = if (showTitleError) {
+            { Text(stringResource(R.string.error_title_required)) }
+        } else null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    OutlinedTextField(
+        value = form.releaseYear,
+        // Accept digits only, at most 4.
+        onValueChange = { text ->
+            if (text.length <= 4 && text.all { it.isDigit() }) onChange { it.copy(releaseYear = text) }
+        },
+        label = { Text(stringResource(R.string.label_release_year)) },
+        isError = !form.isYearValid,
+        supportingText = if (!form.isYearValid) {
+            { Text(stringResource(R.string.error_year_invalid, MIN_RELEASE_YEAR, maxReleaseYear)) }
+        } else null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    OutlinedTextField(
+        value = form.overview,
+        onValueChange = { text -> onChange { it.copy(overview = text) } },
+        label = { Text(stringResource(R.string.label_overview)) },
+        minLines = 3,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/**
+ * Fixed bottom bar with the Save button (Scaffold bottomBar).
+ * imePadding lifts it above the on-screen keyboard so Save stays reachable while typing.
+ */
+@Composable
+private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 3.dp) {
         Button(
             onClick = onSave,
-            enabled = form.canSave,
-            modifier = Modifier.fillMaxWidth()
+            enabled = enabled,
+            modifier = Modifier
+                .imePadding()
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
             Text(stringResource(R.string.action_save))
         }
@@ -350,4 +474,86 @@ private fun RewatchSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) 
         // onCheckedChange = null: the Row handles the tap, so the Switch is display-only.
         Switch(checked = checked, onCheckedChange = null)
     }
+}
+
+/** Most results to show; the first few are almost always the film the user means. */
+private const val MAX_SEARCH_RESULTS = 8
+
+/**
+ * TMDB search box plus whatever the search state says to show underneath:
+ * nothing (Idle), a progress bar (Loading), result rows (Success), "No films found" (Empty),
+ * or the offline message (Error). Underneath: "Can't find it? Enter manually", which reveals the
+ * editable fields (hidden once they're showing).
+ */
+@Composable
+private fun TmdbSearchSection(
+    query: String,
+    state: SearchUiState,
+    showManualEntryButton: Boolean,
+    onQueryChange: (String) -> Unit,
+    onResultClick: (TmdbMovieDto) -> Unit,
+    onEnterManually: () -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = { Text(stringResource(R.string.label_search_tmdb)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+            singleLine = true,
+            // The keyboard's search key just hides the keyboard; searching already happens as you type.
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        when (state) {
+            SearchUiState.Idle -> Unit
+            SearchUiState.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            SearchUiState.Empty -> Text(
+                text = stringResource(R.string.search_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            SearchUiState.Error -> Text(
+                text = stringResource(R.string.search_error),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+            is SearchUiState.Success -> state.results.take(MAX_SEARCH_RESULTS).forEach { result ->
+                SearchResultRow(
+                    result = result,
+                    onClick = {
+                        focusManager.clearFocus()   // hide the keyboard
+                        onResultClick(result)
+                    }
+                )
+            }
+        }
+
+        if (showManualEntryButton) {
+            TextButton(onClick = onEnterManually) {
+                Text(stringResource(R.string.action_enter_manually))
+            }
+        }
+    }
+}
+
+/** One TMDB result: small poster, title and year. Tapping it pre-fills the form. */
+@Composable
+private fun SearchResultRow(result: TmdbMovieDto, onClick: () -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = {
+            PosterImage(
+                posterPath = result.posterPath,
+                title = result.title,
+                modifier = Modifier.size(width = 40.dp, height = 60.dp)
+            )
+        },
+        headlineContent = { Text(result.title) },
+        supportingContent = result.releaseYear?.let { year -> { Text(year.toString()) } }
+    )
 }

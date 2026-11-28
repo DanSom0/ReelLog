@@ -1,10 +1,10 @@
 // FilmViewModel.kt
-// Holds the state for the film lists (P4), the Add/Edit form with INSERT and UPDATE (P5),
+// Holds the state for the film lists (P4), the Add/Edit form with INSERT and UPDATE (P5; TMDB pre-fill P8),
 // Film Detail with DELETE (P6), and Undo after swipe-to-delete (P7).
 // It turns the repository's Room Flows into StateFlows the screens collect.
 // A ViewModel survives rotation, so lists aren't reloaded and typed form input isn't lost.
 // Data flow: Room Flow -> FilmRepository -> FilmViewModel (StateFlow) -> Screen; events go the other way.
-// Reference: GenAI see prompt (P4, P5, P6, P7) in report
+// Reference: GenAI see prompt (P4, P5, P6, P7, P8, P8a) in report
 package com.example.reellog.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.reellog.ReelLogApp
 import com.example.reellog.data.local.Film
+import com.example.reellog.data.remote.TmdbMovieDto
 import com.example.reellog.data.repository.FilmRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -121,8 +122,43 @@ class FilmViewModel(private val repository: FilmRepository) : ViewModel() {
         _formState.update { current -> current?.let(change) }
     }
 
-    /** True if the user has changed anything since the form opened (used for "Discard changes?"). */
-    fun hasUnsavedChanges(form: FilmFormState): Boolean = form != initialForm
+    /**
+     * Pre-fills the form from a TMDB search result (P8): title, year, poster and synopsis.
+     * The user's other fields (date, venue, rating, notes) are left as they are.
+     */
+    fun applySearchResult(result: TmdbMovieDto) {
+        updateForm {
+            it.copy(
+                title = result.title,
+                releaseYear = result.releaseYear?.toString() ?: "",
+                tmdbId = result.id,
+                posterPath = result.posterPath,
+                overview = result.overview ?: "",
+                isManualEntry = false   // a TMDB film replaces manual entry (P8a)
+            )
+        }
+    }
+
+    /** "Can't find it? Enter manually", or TMDB unreachable: reveal the editable title and year (P8a). */
+    fun startManualEntry() {
+        updateForm { it.copy(isManualEntry = true) }
+    }
+
+    /** "Change film": forget the chosen TMDB film and go back to the search box (P8a). */
+    fun clearFilmChoice() {
+        updateForm {
+            it.copy(title = "", releaseYear = "", tmdbId = null, posterPath = null, overview = "")
+        }
+    }
+
+    /**
+     * True if the user has changed anything since the form opened (used for "Discard changes?").
+     * isManualEntry is left out of the comparison: just opening the manual fields isn't a change.
+     */
+    fun hasUnsavedChanges(form: FilmFormState): Boolean {
+        val initial = initialForm ?: return false
+        return form.copy(isManualEntry = initial.isManualEntry) != initial
+    }
 
     /** INSERTs a new film or UPDATEs the existing one, then marks the form as saved. */
     fun saveForm() {

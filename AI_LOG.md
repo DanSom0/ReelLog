@@ -483,3 +483,90 @@ strings. No other changes. Build passed.
 - Tested Undo: the film comes back in the same position, because restoreFilm() re-INSERTs the same Film with its original id.
 - Changed the Undo snackbar from SnackbarDuration.Short to Long so users (especially TalkBack users) have enough time to tap Undo.
 - Reviewed the running app and found my P4 empty-state edit had put the "Tap +" hint in both the title and the message, so I asked for the titles to be shortened (P7a).
+
+---
+
+## P8 — TMDB search and poster loading
+
+**Prompt:**
+> **P8** | TMDB search (Retrofit, debounce, states, offline fallback) + Coil posters.
+
+> ### Technical feature 1 — Network (TMDB)
+> - Retrofit + kotlinx.serialization converter + OkHttp; `GET /3/search/movie?query=...`. Poster base `https://image.tmdb.org/t/p/w342`.
+> - Debounce typing (~400 ms) in `SearchViewModel`; expose a sealed UI state: `Idle / Loading / Success(results) / Empty / Error`.
+> - No internet or API error → message "Can't reach TMDB: enter details manually", and the form still works fully offline (manual entry).
+> - Coil 3 for posters with placeholder + error vector drawable and `contentDescription` = film title.
+> - `INTERNET` permission in the manifest.
+
+> 3. **Add/Edit Film** (input): TMDB search field with results (poster, title, year) → selecting one pre-fills title/year/poster/synopsis.
+
+> **TMDB API key**: I put `TMDB_API_KEY=...` in `local.properties`. You expose it via `BuildConfig` and make sure `local.properties` is git-ignored.
+
+**Summary of output:**
+- `data/remote/TmdbDtos.kt` (new): `@Serializable` `TmdbSearchResponse` and `TmdbMovieDto` (`@SerialName` for
+  `release_date` / `poster_path`; computed `releaseYear`).
+- `data/remote/TmdbApi.kt` (new): Retrofit interface `searchMovies(query)` for `GET 3/search/movie`; base and
+  poster URL constants; `TmdbAuthInterceptor` adds `BuildConfig.TMDB_API_KEY` to every request (v3 key as
+  `api_key`, or a read-access token as a Bearer header).
+- `AppContainer`: builds `OkHttpClient` (interceptor, no logging), `Json { ignoreUnknownKeys = true }`, Retrofit
+  with the kotlinx.serialization converter, and `TmdbApi`; passes it to `FilmRepository`.
+- `FilmRepository.searchTmdb(query)`: the only place the network is called.
+- `viewmodel/SearchViewModel.kt` (new): sealed `SearchUiState` (Idle / Loading / Success / Empty / Error);
+  `onQueryChange()` debounces by cancelling the previous `Job` and `delay(400)`; catches `IOException`,
+  `HttpException` and `SerializationException` as `Error`; `clear()`; factory.
+- `FilmFormState`: new `tmdbId`, `posterPath`, `overview` fields, saved and loaded with the film.
+  `FilmViewModel.applySearchResult()` pre-fills title, year, poster and synopsis.
+- `AddEditFilmScreen`: when adding, `TmdbSearchSection` at the top: search field, progress bar,
+  result rows (poster, title, year; max 8), "No films found", or the offline message in the error colour.
+  Choosing a result fills the form and clears the search. New poster preview and optional Synopsis field.
+- `ui/components/PosterImage.kt` (new): Coil 3 `AsyncImage` with placeholder / error / fallback vector drawables
+  and `contentDescription` = film title. Used on Diary and Watchlist rows (thumbnail), Detail (large),
+  search results and the form preview.
+- `AndroidManifest.xml`: `INTERNET` permission.
+- Strings in EN + GA (Irish error message marked `CHECK`); placeholder drawables `ic_search`,
+  `ic_poster_placeholder`, `ic_poster_error`.
+- Checked the key from `local.properties` against TMDB with one terminal request: HTTP 200 (key not printed).
+- Build and lint: passed with no warnings from the new code; EN and GA string keys match.
+
+**Files touched:** `data/remote/TmdbDtos.kt`, `data/remote/TmdbApi.kt`, `AppContainer.kt`,
+`data/repository/FilmRepository.kt`, `viewmodel/SearchViewModel.kt`, `viewmodel/FilmFormState.kt`,
+`viewmodel/FilmViewModel.kt`, `ui/components/PosterImage.kt`, `ui/screens/AddEditFilmScreen.kt`,
+`ui/screens/DiaryScreen.kt`, `ui/screens/WatchlistScreen.kt`, `ui/screens/FilmDetailScreen.kt`,
+`AndroidManifest.xml`, `res/values/strings.xml`, `res/values-ga/strings.xml`, `res/drawable/ic_search.xml`,
+`ic_poster_placeholder.xml`, `ic_poster_error.xml`, `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+### P8a — Redesign the Add/Edit form around the chosen film
+**Prompt (verbatim):**
+> Redesign the Add/Edit form (log it as P8a, and add a DESIGN_CHANGES.md entry):
+>
+> 1. When adding, show only the TMDB search box at first. Picking a result shows a read-only film card (poster, title, year, synopsis) with a "Change film" button. Title, year and synopsis are NOT editable for TMDB films.
+> 2. Add a "Can't find it? Enter manually" text button under the search. Only that reveals the editable title and year fields (the offline fallback). Also show this automatically with the existing "Can't reach TMDB" message.
+> 3. When editing a film that has a tmdbId, show the same read-only card. Only the personal fields (date, watched at, rating, rewatch, notes) are editable.
+> 4. Move Save into a fixed bottom bar (Scaffold bottomBar) so it's always visible, disabled until valid.
+> 5. Keep all strings in EN + GA.
+
+**Output:**
+- `FilmFormState`: new `isManualEntry` (true when editing a film without a `tmdbId`) and computed
+  `hasFilm = tmdbId != null || isManualEntry`.
+- `FilmViewModel`: `applySearchResult()` clears `isManualEntry`; new `startManualEntry()` and
+  `clearFilmChoice()` ("Change film"); `hasUnsavedChanges()` ignores `isManualEntry`.
+- `AddEditFilmScreen`: `FilmCard` (read-only `OutlinedCard`: poster, title, year, synopsis, "Change film"
+  only when adding) for TMDB films; otherwise the search section (adding only) with a
+  "Can't find it? Enter manually" `TextButton`, and `ManualFilmFields` (title, year, synopsis) once manual entry
+  is on. `LaunchedEffect(searchState)` turns manual entry on when the state is `Error`. Personal fields show
+  only when `hasFilm`. Save moved into `SaveBar` in the Scaffold `bottomBar` (with `imePadding`, so it sits
+  above the keyboard).
+- Strings `action_change_film` and `action_enter_manually` in EN + GA (Irish marked `CHECK`).
+- `DESIGN_CHANGES.md`: new P8a section.
+- Build and lint: passed with no warnings from the new code; EN and GA string keys match.
+**Files touched:** `viewmodel/FilmFormState.kt`, `viewmodel/FilmViewModel.kt`, `ui/screens/AddEditFilmScreen.kt`,
+`res/values/strings.xml`, `res/values-ga/strings.xml`, `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+**My changes:**
+
+- Tested the Add screen on device and found two design problems: TMDB facts (title, year, synopsis) were still editable after picking a result, which lets users enter wrong data, and Save was off-screen on small phones. I redesigned the flow so TMDB films show as a read-only card, manual entry is behind "Can't find it? Enter manually" (offline fallback), and Save sits in a fixed bottom bar (P8a).
+- Tested TMDB search on my phone: typing a title lists results with posters, and picking one fills the read-only card. "Change film" returns to the search.
+- Tested offline with Airplane mode: the "Can't reach TMDB" message appears and manual entry opens automatically, so a film can still be logged without internet (as promised in my design).
+- Checked the Save bar stays visible above the keyboard, and posters load in the Diary and on Detail through Coil (cached, so they reappear offline after the first load).
+- Changed the search debounce from 400 ms to 500 ms in SearchViewModel, because on my phone 400 ms fired a request mid-word while typing. 500 ms sends fewer TMDB requests and still feels instant.
+- Added my TMDB API key to local.properties (git-ignored) and confirmed it isn't in the repo.

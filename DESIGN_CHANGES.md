@@ -185,6 +185,72 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 
 ---
 
+## P8
+
+### Retrofit is now in `AppContainer`
+- This completes the P2 note: `AppContainer` builds the `OkHttpClient`, Retrofit and `TmdbApi`, and passes
+  `TmdbApi` to `FilmRepository` with the DAO, as in the design.
+
+### How the debounce is written
+- The design asks for ~400 ms debounce in `SearchViewModel`. It's done with a coroutine `Job`: each keystroke
+  cancels the previous job and starts one that does `delay(400)` before searching. This behaves like
+  `Flow.debounce()` but avoids its `@FlowPreview` opt-in, and also cancels a request that's already running if
+  the user keeps typing.
+- Queries shorter than 2 characters aren't sent (state stays `Idle`). At most 8 results are shown.
+
+### One error state for "offline" and "TMDB error"
+- `Error` covers no internet (`IOException`), an HTTP error such as a missing or invalid key (`HttpException`),
+  and an unreadable response. All show the design's "Can't reach TMDB: enter details manually", and the form
+  still works. Only these exceptions are caught, so coroutine cancellation still works.
+
+### API key handling
+- `TmdbAuthInterceptor` adds the key to every request, so it's never in screen or ViewModel code. It accepts
+  either TMDB key type: a v3 API key (as an `api_key` parameter) or a read-access token (as a Bearer header).
+- No HTTP logging interceptor, because it would print the key to Logcat.
+
+### Search only when adding; synopsis field and poster preview on the form
+- The TMDB search box appears when adding a film (watched or watchlist), not when editing or marking as
+  watched, since those already have their film.
+- The design says choosing a result pre-fills the synopsis but doesn't list a synopsis field. The form has an
+  optional "Synopsis" field so manual entries can have one too, and shows the chosen poster as a preview.
+- Search results are used as `TmdbMovieDto` directly (no separate domain model), to keep the code short.
+
+### Poster placeholders
+- `PosterImage` (Coil `AsyncImage`) shows `ic_poster_placeholder` while loading or when a film has no poster
+  (manual entry), and `ic_poster_error` if the download fails. They are drawn in mid grey (#888888) on a
+  `surfaceVariant` box so they show in both light and dark themes. Coil caches posters, so ones already seen
+  still show offline.
+- Diary and Watchlist rows show a 48×72dp thumbnail; Detail shows a 180dp-wide poster.
+
+---
+
+## P8a
+
+### Add/Edit form redesigned around the chosen film (my request after P8)
+- **Design:** a TMDB search field whose result pre-fills title/year/poster/synopsis, followed by the form
+  fields, with a Save button.
+- **Implementation:**
+  1. **Adding:** at first only the TMDB search box is shown. Picking a result shows a **read-only film card**
+     (poster, title, year, synopsis) with a **"Change film"** button that goes back to the search. Title,
+     year and synopsis can't be edited for TMDB films.
+  2. **"Can't find it? Enter manually"** under the search is the only thing that reveals the editable title
+     and year fields (plus the optional synopsis kept from P8). This is the offline fallback, so it also
+     opens automatically when the "Can't reach TMDB" message appears.
+  3. **Editing / marking as watched** a film with a `tmdbId` shows the same read-only card (without "Change
+     film"); only the personal fields (date, watched at, rating, rewatch, notes) can be edited. Films without
+     a `tmdbId` show the editable manual fields as before.
+  4. **Save** is in a fixed `Scaffold` bottom bar, always visible and disabled until the form is valid. It
+     moves above the keyboard while typing.
+  5. Personal fields appear only once there's a film (chosen from TMDB or entered by hand).
+- **Why:** films from TMDB keep TMDB's exact title, year and synopsis (no accidental edits), the screen starts
+  simple (one search box), and Save no longer has to be scrolled to.
+- **How it works:** `FilmFormState.isManualEntry` (set by the button, by the TMDB error state, or by editing a
+  film without a `tmdbId`) and `hasFilm = tmdbId != null || isManualEntry` decide what's shown. Opening the
+  manual fields on its own doesn't count as an unsaved change. This replaces the P8 notes on the editable
+  synopsis field and poster preview for TMDB films.
+
+---
+
 ## Placeholder drawables to replace (Vector Asset Studio, P10)
 
 Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a
@@ -206,3 +272,6 @@ below, and overwrite. No code changes are needed because the code already uses t
 | `ic_star` | `StarRating.kt` | Full star | Star (filled) | P7 | ☐ |
 | `ic_star_half` | `StarRating.kt` | Half star (left half filled) | Star half (tick *Enable auto mirroring*) | P7 | ☐ |
 | `ic_star_outline` | `StarRating.kt` | Empty star | Star (outlined) / Star border | P7 | ☐ |
+| `ic_search` | `AddEditFilmScreen.kt` (TMDB search field) | Search icon | Search | P8 | ☐ |
+| `ic_poster_placeholder` | `PosterImage.kt` (lists, Detail, search results, form) | Poster while loading / no poster | Movie / Image (set colour to grey #888888) | P8 | ☐ |
+| `ic_poster_error` | `PosterImage.kt` | Poster failed to load | Broken image (set colour to grey #888888) | P8 | ☐ |

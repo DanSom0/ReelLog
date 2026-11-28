@@ -2,7 +2,9 @@
 // Everything the Add/Edit form shows, as one immutable data class held by FilmViewModel.
 // It also holds the validation rules (canSave etc.) and converts to and from the Film entity,
 // so this logic is in one testable place instead of inside the composable.
-// Reference: GenAI see prompt (P5) in report
+// P8: also holds the TMDB fields (id, poster, synopsis) filled in by choosing a search result.
+// P8a: isManualEntry decides whether title/year are typed by hand (no TMDB film) or shown read-only.
+// Reference: GenAI see prompt (P5, P8, P8a) in report
 package com.example.reellog.viewmodel
 
 import com.example.reellog.data.local.Film
@@ -33,6 +35,18 @@ data class FilmFormState(
     /** Kept as text so the field can be empty or part-typed; converted to Int on save. */
     val releaseYear: String = "",
 
+    // Filled in by choosing a TMDB search result (P8); stay null/empty for manual entry.
+    val tmdbId: Int? = null,
+    val posterPath: String? = null,
+    /** Synopsis: from TMDB, or typed by the user. */
+    val overview: String = "",
+
+    /**
+     * True when the film's details are typed by hand (no TMDB film): set by "Can't find it? Enter manually",
+     * automatically when TMDB can't be reached, and when editing a film that has no tmdbId.
+     */
+    val isManualEntry: Boolean = false,
+
     // Watched-only fields
     val watchedDate: Long = todayUtcMillis(),
     val watchedAt: WatchedAt? = WatchedAt.HOME,
@@ -45,6 +59,9 @@ data class FilmFormState(
     /** Set to true once the database write finishes, which tells the screen to close. */
     val isSaved: Boolean = false
 ) {
+    /** A film has been chosen from TMDB, or the user is entering one by hand. Until then only search shows. */
+    val hasFilm: Boolean get() = tmdbId != null || isManualEntry
+
     val isTitleValid: Boolean get() = title.isNotBlank()
 
     /** The year is optional, but if typed it must be a sensible number. */
@@ -59,7 +76,7 @@ data class FilmFormState(
 
     /**
      * Builds the Film to save. For an edit, [existing] is the row from the database and is copied, so
-     * its id, dateAdded and TMDB fields are kept. For a new film, Room generates the id.
+     * its id and dateAdded are kept. For a new film, Room generates the id.
      * Watched-only fields are cleared when saving to the watchlist.
      */
     fun toFilm(existing: Film?): Film {
@@ -68,6 +85,9 @@ data class FilmFormState(
         return base.copy(
             title = title.trim(),
             releaseYear = releaseYear.toIntOrNull(),
+            tmdbId = tmdbId,
+            posterPath = posterPath,
+            overview = overview.trim().ifBlank { null },
             status = if (watched) FilmStatus.WATCHED else FilmStatus.WATCHLIST,
             rating = if (watched) rating else null,
             watchedDate = if (watched) watchedDate else null,
@@ -86,6 +106,10 @@ data class FilmFormState(
             isWatchlistMode = film.status == FilmStatus.WATCHLIST && !markAsWatched,
             title = film.title,
             releaseYear = film.releaseYear?.toString() ?: "",
+            tmdbId = film.tmdbId,
+            posterPath = film.posterPath,
+            overview = film.overview ?: "",
+            isManualEntry = film.tmdbId == null,
             watchedDate = film.watchedDate ?: todayUtcMillis(),
             watchedAt = film.watchedAt ?: WatchedAt.HOME,
             rating = film.rating ?: 0f,

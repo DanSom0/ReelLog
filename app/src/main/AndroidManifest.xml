@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Needed for TMDB search and poster downloads (P8). A normal permission: granted at install. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- android:name points Android at ReelLogApp, which creates the AppContainer (P2). -->
     <application
         android:name=".ReelLogApp"

@@ -3,7 +3,7 @@
     strings.xml (Irish / Gaeilge)
     Irish translation of values/strings.xml. Used automatically when the device language is Irish.
     Entries marked CHECK are ones the AI was less sure of; to be confirmed by a fluent speaker.
-    Reference: GenAI see prompt (P3, P4, P5, P6, P7) in report
+    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a) in report
 -->
 <resources>
     <!-- Bottom navigation tabs -->
@@ -88,4 +88,16 @@
     <string name="film_deleted">Scriosadh \u201C%1$s\u201D</string>
     <!-- CHECK: "Cuir ar ais" (put back) for Undo; "Cealaigh" is already used for Cancel -->
     <string name="action_undo">Cuir ar ais</string>
+
+    <!-- TMDB search (P8) -->
+    <string name="label_search_tmdb">Cuardaigh TMDB</string>
+    <string name="search_empty">Níor aimsíodh aon scannán</string>
+    <!-- CHECK: "Ní féidir teacht ar TMDB: cuir isteach na sonraí tú féin" -->
+    <string name="search_error">Ní féidir teacht ar TMDB: cuir isteach na sonraí tú féin</string>
+    <string name="label_overview">Achoimre (roghnach)</string>
+
+    <!-- Add/Edit film choice (P8a) -->
+    <string name="action_change_film">Athraigh an scannán</string>
+    <!-- CHECK: "Ní féidir é a aimsiú? Cuir isteach tú féin é" -->
+    <string name="action_enter_manually">Ní féidir é a aimsiú? Cuir isteach tú féin é</string>
 </resources>

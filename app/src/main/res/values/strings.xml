@@ -2,7 +2,7 @@
 <!--
     strings.xml (English, default)
     All user-facing text in ReelLog. The Irish translation of every entry is in values-ga/strings.xml.
-    Reference: GenAI see prompt (P3, P4, P5, P6, P7) in report
+    Reference: GenAI see prompt (P3, P4, P5, P6, P7, P8, P8a) in report
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">ReelLog</string>
@@ -86,4 +86,14 @@
     <!-- Snackbar after swiping a film away; %1$s = film title -->
     <string name="film_deleted">\u201C%1$s\u201D deleted</string>
     <string name="action_undo">Undo</string>
+
+    <!-- TMDB search (P8) -->
+    <string name="label_search_tmdb">Search TMDB</string>
+    <string name="search_empty">No films found</string>
+    <string name="search_error">Can\u2019t reach TMDB: enter details manually</string>
+    <string name="label_overview">Synopsis (optional)</string>
+
+    <!-- Add/Edit film choice (P8a) -->
+    <string name="action_change_film">Change film</string>
+    <string name="action_enter_manually">Can\u2019t find it? Enter manually</string>
 </resources>

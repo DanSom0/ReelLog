@@ -1,17 +1,19 @@
 // FilmDetailScreen.kt
-// Film Detail: one film's title (year), and for watched films the rating, date, venue and rewatch flag;
+// Film Detail: one film's large poster, title (year), and for watched films the rating, date, venue and rewatch flag;
 // for watchlist films the date added and a "Mark as watched" button. Then synopsis and notes.
 // Top bar: Back, Edit, and Delete (asks for confirmation in an AlertDialog, then DELETEs and goes back).
 // The film is read live from Room through FilmViewModel, so changes made in Edit show on return.
-// The rating is shown with the StarRating component (P7). The large poster arrives in P8.
-// Reference: GenAI see prompt (P6, P7) in report
+// The rating is shown with the StarRating component (P7); the poster is loaded with Coil (P8).
+// Reference: GenAI see prompt (P6, P7, P8) in report
 package com.example.reellog.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -31,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +44,7 @@ import com.example.reellog.R
 import com.example.reellog.data.local.Film
 import com.example.reellog.data.local.FilmStatus
 import com.example.reellog.ui.components.formatDate
+import com.example.reellog.ui.components.PosterImage
 import com.example.reellog.ui.components.StarRating
 import com.example.reellog.ui.components.formatWatchedDate
 import com.example.reellog.ui.components.labelRes
@@ -134,6 +138,16 @@ private fun FilmDetails(film: Film, onMarkWatched: () -> Unit, modifier: Modifie
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Large poster, centred (a placeholder for films added manually).
+        PosterImage(
+            posterPath = film.posterPath,
+            title = film.title,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .width(180.dp)
+                .aspectRatio(2f / 3f)
+        )
+
         Text(
             text = film.releaseYear?.let { stringResource(R.string.title_with_year, film.title, it) } ?: film.title,
             style = MaterialTheme.typography.headlineSmall

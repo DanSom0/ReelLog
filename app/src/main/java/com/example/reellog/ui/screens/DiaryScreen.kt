@@ -1,17 +1,18 @@
 // DiaryScreen.kt
 // The Diary tab (start destination): a LazyColumn of WATCHED films from Room, newest first,
-// showing title, date, venue and star rating. Tapping a row opens Film Detail; "+" opens Add Film.
+// showing poster thumbnail, title, date, venue and star rating. Tapping a row opens Film Detail; "+" opens Add Film.
 // Swipe a row left to delete it; a snackbar offers Undo, which re-INSERTs the same row (P7).
 // Shows an empty state when there are no watched films.
 // The screen only reads state from FilmViewModel and reports events upwards; it never touches the database.
-// Posters arrive in P8.
-// Reference: GenAI see prompt (P4, P7) in report
+// Posters are loaded with Coil via PosterImage (P8).
+// Reference: GenAI see prompt (P4, P7, P8) in report
 package com.example.reellog.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,11 +35,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.reellog.R
 import com.example.reellog.data.local.Film
 import com.example.reellog.ui.components.EmptyState
+import com.example.reellog.ui.components.PosterImage
 import com.example.reellog.ui.components.StarRating
 import com.example.reellog.ui.components.SwipeFilmRow
 import com.example.reellog.ui.components.formatWatchedDate
@@ -110,7 +113,7 @@ fun DiaryScreen(
     }
 }
 
-/** One watched film: title, "date · venue" underneath, and the rating on the right. */
+/** One watched film: poster, title, "date · venue" underneath, and the rating on the right. */
 @Composable
 private fun DiaryRow(film: Film, onClick: () -> Unit) {
     val date = film.watchedDate?.let { formatWatchedDate(it) }
@@ -123,6 +126,13 @@ private fun DiaryRow(film: Film, onClick: () -> Unit) {
 
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = {
+            PosterImage(
+                posterPath = film.posterPath,
+                title = film.title,
+                modifier = Modifier.size(width = 48.dp, height = 72.dp)
+            )
+        },
         headlineContent = { Text(film.title) },
         supportingContent = details?.let { { Text(it) } },
         trailingContent = film.rating?.let { rating ->

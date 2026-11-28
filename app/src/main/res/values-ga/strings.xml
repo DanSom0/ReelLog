@@ -3,7 +3,7 @@
     strings.xml (Irish / Gaeilge)
     Irish translation of values/strings.xml. Used automatically when the device language is Irish.
     Entries marked CHECK are ones the AI was less sure of; to be confirmed by a fluent speaker.
-    Reference: GenAI see prompt (P3, P4, P5) in report
+    Reference: GenAI see prompt (P3, P4, P5, P6, P7) in report
 -->
 <resources>
     <!-- Bottom navigation tabs -->
@@ -28,13 +28,12 @@
     <string name="cd_back">Siar</string>
 
     <!-- Diary list (P4) -->
-    <string name="diary_empty_title">Níl aon scannán fós. Brúigh + chun do chéad cheann a chlárú.</string>
+    <string name="diary_empty_title">Níl aon scannán fós</string>
     <string name="diary_empty_message">Tapáil + chun scannán a chonaic tú a logáil.</string>
     <string name="diary_date_venue">%1$s · %2$s</string>
-    <string name="rating_value">★ %1$s</string>
 
     <!-- Watchlist list (P4) -->
-    <string name="watchlist_empty_title">Tá do liosta folamh. Brúigh + chun scannán a chur leis.</string>
+    <string name="watchlist_empty_title">Tá do liosta folamh</string>
     <string name="watchlist_empty_message">Tapáil + chun scannáin ar mhaith leat a fheiceáil a chur leis.</string>
     <!-- CHECK: "Curtha leis: <date>" for "Added <date>" -->
     <string name="watchlist_date_added">Curtha leis: %1$s</string>
@@ -73,6 +72,20 @@
     <string name="action_discard">Caith i leataobh</string>
     <string name="action_keep_editing">Lean ort ag eagarthóireacht</string>
 
-    <!-- Temporary placeholder text (P3) -->
-    <string name="stub_film_id">Aitheantas an scannáin: %1$d</string>
+    <!-- Film Detail (P6) -->
+    <!-- CHECK: "Achoimre" (summary) for Synopsis -->
+    <string name="detail_synopsis">Achoimre</string>
+    <string name="detail_notes">Nótaí</string>
+    <string name="detail_rewatch">Athfhéachaint</string>
+    <string name="cd_delete_film">Scrios an scannán</string>
+    <string name="delete_title">An scannán seo a scriosadh?</string>
+    <string name="delete_message">Bainfear \u201C%1$s\u201D de ReelLog. Ní féidir é seo a chealú.</string>
+    <string name="action_delete">Scrios</string>
+
+    <!-- Star rating and swipe-to-delete (P7) -->
+    <string name="rating_spoken">Rátáil: %1$s as 5</string>
+    <string name="rating_spoken_none">Rátáil: gan rátáil fós</string>
+    <string name="film_deleted">Scriosadh \u201C%1$s\u201D</string>
+    <!-- CHECK: "Cuir ar ais" (put back) for Undo; "Cealaigh" is already used for Cancel -->
+    <string name="action_undo">Cuir ar ais</string>
 </resources>

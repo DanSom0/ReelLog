@@ -3,7 +3,7 @@
 // and the NavHost that swaps between the four screens.
 // The bottom bar is shown only on the two tab screens (Diary, Watchlist) and hidden on
 // Add/Edit and Detail.
-// Reference: GenAI see prompt (P3) in report
+// Reference: GenAI see prompt (P3, P6) in report
 package com.example.reellog
 
 import android.os.Bundle
@@ -137,7 +137,10 @@ fun ReelLogNavApp() {
                 FilmDetailScreen(
                     filmId = route.filmId,
                     onBack = { navController.popBackStack() },
-                    onEdit = { navController.navigate(AddEditRoute(filmId = route.filmId)) }
+                    onEdit = { navController.navigate(AddEditRoute(filmId = route.filmId)) },
+                    onMarkWatched = {
+                        navController.navigate(AddEditRoute(filmId = route.filmId, markAsWatched = true))
+                    }
                 )
             }
         }

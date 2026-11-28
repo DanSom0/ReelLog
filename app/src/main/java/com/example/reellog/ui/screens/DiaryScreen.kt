@@ -1,10 +1,11 @@
 // DiaryScreen.kt
 // The Diary tab (start destination): a LazyColumn of WATCHED films from Room, newest first,
-// showing title, date, venue and rating. Tapping a row opens Film Detail; "+" opens Add Film.
+// showing title, date, venue and star rating. Tapping a row opens Film Detail; "+" opens Add Film.
+// Swipe a row left to delete it; a snackbar offers Undo, which re-INSERTs the same row (P7).
 // Shows an empty state when there are no watched films.
-// The screen only reads state from FilmViewModel and reports clicks upwards; it never touches the database.
-// Posters arrive in P8, the star rating in P7 and swipe-to-delete in P7.
-// Reference: GenAI see prompt (P4) in report
+// The screen only reads state from FilmViewModel and reports events upwards; it never touches the database.
+// Posters arrive in P8.
+// Reference: GenAI see prompt (P4, P7) in report
 package com.example.reellog.ui.screens
 
 import androidx.compose.foundation.clickable
@@ -19,11 +20,18 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,10 +39,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.reellog.R
 import com.example.reellog.data.local.Film
 import com.example.reellog.ui.components.EmptyState
+import com.example.reellog.ui.components.StarRating
+import com.example.reellog.ui.components.SwipeFilmRow
 import com.example.reellog.ui.components.formatWatchedDate
-import com.example.reellog.ui.components.formatRating
 import com.example.reellog.ui.components.labelRes
 import com.example.reellog.viewmodel.FilmViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still marked experimental in Material 3 1.4
 @Composable
@@ -47,9 +57,30 @@ fun DiaryScreen(
     // collectAsStateWithLifecycle stops collecting when the app is in the background (saves work).
     val uiState by viewModel.diaryState.collectAsStateWithLifecycle()
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+
+    /**
+     * Swipe-to-delete: DELETE straight away, then show a snackbar. showSnackbar() suspends until the
+     * snackbar closes and says whether Undo was tapped; if so, the same Film is INSERTed again.
+     */
+    fun deleteWithUndo(film: Film) {
+        viewModel.deleteFilm(film)
+        scope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = resources.getString(R.string.film_deleted, film.title),
+                actionLabel = resources.getString(R.string.action_undo),
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.restoreFilm(film)
+        }
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_diary)) }) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddFilm) {
                 Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.cd_add_film))
@@ -68,7 +99,9 @@ fun DiaryScreen(
                 else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
                     // key = id lets Compose keep track of each row when the list changes.
                     items(uiState.films, key = { it.id }) { film ->
-                        DiaryRow(film = film, onClick = { onFilmClick(film.id) })
+                        SwipeFilmRow(onDelete = { deleteWithUndo(film) }) {
+                            DiaryRow(film = film, onClick = { onFilmClick(film.id) })
+                        }
                         HorizontalDivider()
                     }
                 }
@@ -93,7 +126,7 @@ private fun DiaryRow(film: Film, onClick: () -> Unit) {
         headlineContent = { Text(film.title) },
         supportingContent = details?.let { { Text(it) } },
         trailingContent = film.rating?.let { rating ->
-            { Text(stringResource(R.string.rating_value, formatRating(rating))) }
+            { StarRating(rating = rating) } // display mode: small, read-only stars
         }
     )
 }

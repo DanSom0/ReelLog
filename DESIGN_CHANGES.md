@@ -131,6 +131,60 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 
 ---
 
+## P6
+
+### "Watched at" defaults to HOME (my change after P5)
+- This replaces the P5 note that "Watched at" is optional. New watched films, and watchlist films being
+  marked as watched, start with venue HOME (`FilmFormState`), because most of my viewing is at home and it
+  saves a tap. The dropdown can't be cleared, so every watched film now has a venue.
+- Side effect: editing an older film saved without a venue fills in HOME (`fromFilm` uses `?: WatchedAt.HOME`).
+
+### Edit and Delete are icon buttons in the top bar
+- The design says "Edit and Delete buttons". They are top-bar `IconButton`s with content descriptions
+  ("Edit", "Delete film"), the usual Material 3 place for screen actions. "Mark as watched" is a full-width
+  `Button` in the body because it's the main action for a watchlist film.
+
+### Detail keeps watching the film in Room
+- `FilmViewModel.startDetail()` collects `getById(id)` for as long as the Detail screen is on the back stack,
+  so after Edit or Mark as watched the screen already shows the updated film when you return. The design
+  doesn't specify this.
+
+### Delete from Detail has no Undo
+- As in the design: the confirmation dialog is the safety step. Undo is for swipe-to-delete on the Diary (P7).
+
+### Poster and stars not yet on Detail
+- The large poster is added in P8 (Coil) and the rating is text until the `StarRating` component in P7.
+
+---
+
+## P7
+
+### Temporary rating UI replaced by `StarRating`
+- The P5 temporary `Slider` and the P4 "★ 3.5" text are gone. `StarRating` is used for input on Add/Edit
+  (tap or drag, half stars, 48dp targets) and for display on Diary rows and Film Detail.
+
+### Star images are vector drawables
+- The brief lists "star icons if needed" under Vector Asset Studio, so the stars are `ic_star`,
+  `ic_star_half` and `ic_star_outline` (placeholders until P10) rather than shapes drawn in code.
+  `ic_star_half` is auto-mirrored, and touch positions are mirrored too, for right-to-left languages.
+
+### How TalkBack handles `StarRating`
+- The design asks for "Rating: 3.5 out of 5" and adjust actions. In input mode the stars are one node with
+  `stateDescription` (the spoken sentence), `progressBarRangeInfo` (0–5, 10 steps) and `setProgress`, so
+  TalkBack treats it like a slider: swipe up/down (or volume keys) changes the rating by 0.5. In display mode
+  it's one image with that sentence as its content description.
+
+### Swipe-to-delete also has a TalkBack action
+- Not in the design: a swipe gesture can't be performed with TalkBack, so each Diary row also has a "Delete"
+  custom accessibility action that does the same delete + Undo.
+
+### Swipe-to-delete is on the Diary only
+- As in the design (Diary: "Swipe left to delete"). Watchlist films are deleted from Film Detail.
+- Undo re-INSERTs the same `Film` object; because its id isn't 0, Room restores it with its original id.
+  Swiping several films quickly queues their snackbars, one at a time.
+
+---
+
 ## Placeholder drawables to replace (Vector Asset Studio, P10)
 
 Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a
@@ -148,3 +202,7 @@ below, and overwrite. No code changes are needed because the code already uses t
 | `ic_empty_diary` | `DiaryScreen.kt` (via `EmptyState`) | Empty Diary illustration (shown at 120dp) | Movie / Theaters | P4 | ☐ |
 | `ic_empty_watchlist` | `WatchlistScreen.kt` (via `EmptyState`) | Empty Watchlist illustration (shown at 120dp) | Bookmark add / Playlist add | P4 | ☐ |
 | `ic_calendar` | `AddEditFilmScreen.kt` (Date watched field) | Opens the date picker | Calendar month / Calendar today | P5 | ☐ |
+| `ic_delete` | `FilmDetailScreen.kt` (top bar), `SwipeFilmRow.kt` (swipe background) | Delete button / swipe-to-delete icon | Delete | P6 | ☐ |
+| `ic_star` | `StarRating.kt` | Full star | Star (filled) | P7 | ☐ |
+| `ic_star_half` | `StarRating.kt` | Half star (left half filled) | Star half (tick *Enable auto mirroring*) | P7 | ☐ |
+| `ic_star_outline` | `StarRating.kt` | Empty star | Star (outlined) / Star border | P7 | ☐ |

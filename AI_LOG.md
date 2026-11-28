@@ -378,3 +378,108 @@ five P3 placeholders. Future placeholders are added to the same table.
 - Checked watchlist mode hides the watched-only fields (date, venue, rating, rewatch) and saves with status WATCHLIST.
 - Rotated the phone mid-form and my typing was kept, because startForm() returns early if the form already exists in the ViewModel.
 - Changed the default "Watched at" to HOME in FilmFormState (new films, and watchlist films being marked as watched via `?: WatchedAt.HOME` in fromFilm), because most of my viewing is at home, so it saves a tap. Editing an existing film still keeps its saved venue.
+---
+
+## P6 — Film detail with edit, delete and mark as watched
+
+**Prompt:**
+> **P6** | Film Detail, delete with confirm, Mark as watched.
+
+> 4. **Film Detail** (extra): large poster, title (year), rating, date, venue, synopsis, notes. Edit and Delete buttons; Delete asks for confirmation (`AlertDialog`) then DELETEs and returns. For WATCHLIST films, show "Mark as watched" → opens Add/Edit pre-filled, saving UPDATEs status to WATCHED with rating/date.
+
+> DAO: […] All four of INSERT / SELECT / UPDATE / DELETE must be visibly used in the app.
+
+**Summary of output:**
+- `FilmViewModel`: `FilmDetailUiState(film, isLoading, isDeleted)`; `startDetail(id)` collects
+  `repository.getFilm(id)` in `viewModelScope` (guarded against rotation, so Detail stays up to date after
+  Edit / Mark as watched); `deleteFilm(film)` → `repository.delete()` (DELETE), then `isDeleted = true`.
+- `FilmDetailScreen` (replaces the stub): title (year); for watched films: rating, date watched, venue, and
+  rewatch; for watchlist films: date added and a "Mark as watched" `Button`; then synopsis and notes when present.
+  Top bar: Back, Edit and Delete icons. Delete opens a confirmation `AlertDialog` naming the film;
+  `LaunchedEffect(isDeleted)` returns to the list after the DELETE.
+- `MainActivity`: Detail's `onMarkWatched` → `AddEditRoute(filmId, markAsWatched = true)`; saving there
+  UPDATEs the row to WATCHED (P5 form logic).
+- All four SQL operations are now used in the UI: SELECT (lists, Detail), INSERT (Add), UPDATE (Edit,
+  Mark as watched), DELETE (Detail).
+- Strings for Detail and the delete dialog in EN + GA (uncertain Irish marked `CHECK`); removed the last
+  temporary stub strings. Placeholder drawable `ic_delete`.
+- `DESIGN_CHANGES.md`: P6 notes, including my HOME default for "Watched at".
+- Build and lint: passed with no warnings from the new code; EN and GA string keys match.
+
+**Files touched:** `viewmodel/FilmViewModel.kt`, `ui/screens/FilmDetailScreen.kt`, `MainActivity.kt`,
+`res/values/strings.xml`, `res/values-ga/strings.xml`, `res/drawable/ic_delete.xml`, `AI_LOG.md`,
+`DESIGN_CHANGES.md`
+
+**My changes:**
+
+- Tested UPDATE: edited a film's rating and notes from Detail. Detail and the Diary showed the new values straight away, because startDetail() keeps collecting getFilm(id) as a Flow.
+- Tested Mark as watched: the film moved from the Watchlist to the Diary with its rating and date, an UPDATE of the same row (status WATCHLIST → WATCHED) rather than a new insert. "Watched at" started on Home from my P5 change.
+- Tested DELETE from Detail: Cancel keeps the film, and confirming removes it and returns to the list. All four of INSERT/SELECT/UPDATE/DELETE are now used in the app.
+- Coloured the dialog's Delete button with the theme's error colour (ButtonDefaults.textButtonColors) so the destructive action stands out from Cancel, following Material 3 guidance.
+
+## P7 — Star rating component and swipe to delete with undo
+
+**Prompt:**
+> **P7** | Custom `StarRating` + swipe-to-delete with Undo.
+
+> - Custom `StarRating` composable: tappable + draggable half stars, 48dp touch targets, and semantics so TalkBack reads "Rating: 3.5 out of 5" and supports adjust actions.
+> - Swipe-to-delete row with animated background + Undo snackbar.
+
+> 1. **Diary** […] **Swipe left to delete** with an **Undo snackbar** (Undo re-INSERTs the same row).
+
+> `ui/components/  StarRating.kt (custom), SwipeFilmRow.kt (swipe + undo), PosterImage.kt`
+
+**Summary of output:**
+- `ui/components/StarRating.kt` (new): input mode = five 48dp boxes; `pointerInput` with
+  `detectTapGestures` and `detectHorizontalDragGestures` converts the touch x-position to 0.5–5 (rounded up to
+  the next half, mirrored for RTL); `rememberUpdatedState` for the callback. Display mode = small read-only
+  stars. Semantics: `clearAndSetSemantics` with `stateDescription` "Rating: 3.5 out of 5",
+  `progressBarRangeInfo` (0–5, 9 steps) and `setProgress` for TalkBack adjust gestures; display mode uses a
+  content description.
+- `ui/components/SwipeFilmRow.kt` (new): `SwipeToDismissBox` (end-to-start only, Material 3 1.4 `onDismiss`
+  overload); background colour (`animateColorAsState`) and bin icon scale (`animateFloatAsState`) animate when
+  the swipe passes the threshold; a "Delete" `CustomAccessibilityAction` for TalkBack.
+- `FilmViewModel.restoreFilm(film)`: Undo re-INSERTs the same `Film`, keeping its original id.
+- `DiaryScreen`: rows wrapped in `SwipeFilmRow`; `deleteWithUndo()` DELETEs, then `showSnackbar(…, "Undo")`,
+  and on `ActionPerformed` calls `restoreFilm`. Rows show display-mode stars instead of "★ 3.5".
+- `AddEditFilmScreen`: temporary `Slider` replaced by `RatingInput` (label + `StarRating`).
+  `FilmDetailScreen`: rating shown as stars.
+- Strings in EN + GA: spoken rating, deleted snackbar, Undo (Irish Undo marked `CHECK`); removed unused
+  `rating_value`. Placeholder drawables `ic_star`, `ic_star_half` (auto-mirrored), `ic_star_outline`.
+- Build and lint: passed with no warnings from the new code; EN and GA string keys match.
+
+**Files touched:** `ui/components/StarRating.kt`, `ui/components/SwipeFilmRow.kt`, `viewmodel/FilmViewModel.kt`,
+`ui/screens/DiaryScreen.kt`, `ui/screens/AddEditFilmScreen.kt`, `ui/screens/FilmDetailScreen.kt`,
+`res/values/strings.xml`, `res/values-ga/strings.xml`, `res/drawable/ic_star.xml`, `ic_star_half.xml`,
+`ic_star_outline.xml`, `AI_LOG.md`, `DESIGN_CHANGES.md`
+
+### P7a — Fix empty-state titles and delete message
+**Prompt (verbatim):**
+> Fix two string issues in values/strings.xml and values-ga/strings.xml, change nothing else, and log it as P7a in AI_LOG.md:
+>
+> 1. Empty states: the titles repeat the "Tap +" hint that's already in the message. Make the titles short and keep the hint only in the message:
+>    - diary_empty_title: "No films yet" / "Níl aon scannán fós"
+>    - watchlist_empty_title: "Your watchlist is empty" / "Tá do liosta folamh"
+>    Leave diary_empty_message and watchlist_empty_message as they are.
+>
+> 2. delete_message: add a second sentence saying the action can't be undone:
+>    - EN: "“%1$s” will be removed from ReelLog. This can’t be undone."
+>    - GA: "Bainfear “%1$s” de ReelLog. Ní féidir é seo a chealú."
+>
+> Then build and tell me when it's done.
+
+**Output:** Shortened `diary_empty_title` and `watchlist_empty_title` in EN and GA so the "Tap +" hint
+appears only in the empty-state messages (left unchanged). Added "This can’t be undone." /
+"Ní féidir é seo a chealú." to `delete_message` in EN and GA, using `\u` escapes like the other quoted
+strings. No other changes. Build passed.
+**Files touched:** `res/values/strings.xml`, `res/values-ga/strings.xml`, `AI_LOG.md`
+
+**My changes:**
+
+- P6 and P7 were committed together because the phases ran back to back before I committed P6.
+- Tested StarRating on device: tapping and dragging both set half-star values, and the Save button only enables once a rating is set.
+- Increased the input star size from 36dp to 40dp in StarRating.kt so the stars are easier to see and hit, while each still sits in a 48dp touch target.
+- Tested swipe-to-delete: the background turns red and the bin icon grows once the swipe passes the threshold, and releasing deletes the row.
+- Tested Undo: the film comes back in the same position, because restoreFilm() re-INSERTs the same Film with its original id.
+- Changed the Undo snackbar from SnackbarDuration.Short to Long so users (especially TalkBack users) have enough time to tap Undo.
+- Reviewed the running app and found my P4 empty-state edit had put the "Tap +" hint in both the title and the message, so I asked for the titles to be shortened (P7a).

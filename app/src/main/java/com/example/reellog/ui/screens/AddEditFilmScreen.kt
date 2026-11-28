@@ -2,12 +2,12 @@
 // The Add/Edit Film form (manual entry). One screen handles four cases, chosen by the route:
 // add a watched film, add to the watchlist, edit an existing film, or mark a watchlist film as watched.
 // Fields: title, release year, and for watched films only: date (DatePickerDialog), "Watched at"
-// (ExposedDropdownMenuBox), rating, Rewatch (Switch); then notes.
+// (ExposedDropdownMenuBox), rating (custom StarRating), Rewatch (Switch); then notes.
 // Save is enabled only when the form is valid; it INSERTs or UPDATEs via FilmViewModel.
 // Back with unsaved changes asks "Discard changes?".
 // The form values live in FilmViewModel (survive rotation); this file only draws them and sends changes.
-// TMDB search is added above the form in P8; the custom StarRating replaces the slider in P7.
-// Reference: GenAI see prompt (P5) in report
+// TMDB search is added above the form in P8.
+// Reference: GenAI see prompt (P5, P7) in report
 package com.example.reellog.ui.screens
 
 import androidx.activity.compose.BackHandler
@@ -38,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.reellog.R
 import com.example.reellog.data.local.WatchedAt
+import com.example.reellog.ui.components.StarRating
 import com.example.reellog.ui.components.formatRating
 import com.example.reellog.ui.components.formatWatchedDate
 import com.example.reellog.ui.components.labelRes
@@ -71,7 +71,6 @@ import com.example.reellog.viewmodel.FilmViewModel
 import com.example.reellog.viewmodel.MIN_RELEASE_YEAR
 import com.example.reellog.viewmodel.maxReleaseYear
 import com.example.reellog.viewmodel.todayUtcMillis
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still marked experimental in Material 3 1.4
 @Composable
@@ -210,7 +209,7 @@ private fun FilmForm(
                 selected = form.watchedAt,
                 onSelect = { venue -> onChange { it.copy(watchedAt = venue) } }
             )
-            RatingSlider(
+            RatingInput(
                 rating = form.rating,
                 onRatingChange = { rating -> onChange { it.copy(rating = rating) } }
             )
@@ -315,24 +314,18 @@ private fun VenueDropdown(selected: WatchedAt?, onSelect: (WatchedAt) -> Unit) {
 }
 
 /**
- * TEMPORARY (replaced by the custom StarRating in P7): a slider from 0 to 5 in half steps.
+ * Rating input: a "Rating: 3.5" label above the custom StarRating (tap or drag, half stars).
  * 0 means "not rated", which keeps Save disabled for watched films.
  */
 @Composable
-private fun RatingSlider(rating: Float, onRatingChange: (Float) -> Unit) {
+private fun RatingInput(rating: Float, onRatingChange: (Float) -> Unit) {
     Column {
         val value = if (rating > 0f) formatRating(rating) else stringResource(R.string.rating_not_set)
         Text(
             text = stringResource(R.string.label_rating_value, value),
             style = MaterialTheme.typography.bodyLarge
         )
-        Slider(
-            value = rating,
-            // Round to the nearest 0.5 (e.g. 3.3 -> 3.5).
-            onValueChange = { onRatingChange((it * 2).roundToInt() / 2f) },
-            valueRange = 0f..5f,
-            steps = 9 // 9 stops between the ends -> 0, 0.5, 1, … 5
-        )
+        StarRating(rating = rating, onRatingChange = onRatingChange)
         if (rating == 0f) {
             Text(
                 text = stringResource(R.string.error_rating_required),

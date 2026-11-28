@@ -1,9 +1,10 @@
 // FilmViewModel.kt
 // Holds the state for the film lists (P4), the Add/Edit form with INSERT and UPDATE (P5),
-// and (from P6) delete. It turns the repository's Room Flows into StateFlows the screens collect.
+// Film Detail with DELETE (P6), and Undo after swipe-to-delete (P7).
+// It turns the repository's Room Flows into StateFlows the screens collect.
 // A ViewModel survives rotation, so lists aren't reloaded and typed form input isn't lost.
 // Data flow: Room Flow -> FilmRepository -> FilmViewModel (StateFlow) -> Screen; events go the other way.
-// Reference: GenAI see prompt (P4, P5) in report
+// Reference: GenAI see prompt (P4, P5, P6, P7) in report
 package com.example.reellog.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -15,6 +16,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.reellog.ReelLogApp
 import com.example.reellog.data.local.Film
 import com.example.reellog.data.repository.FilmRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +36,17 @@ import kotlinx.coroutines.launch
 data class FilmListUiState(
     val films: List<Film> = emptyList(),
     val isLoading: Boolean = true
+)
+
+/**
+ * What the Detail screen needs.
+ * film is null while loading, or once the film has been deleted.
+ * isDeleted becomes true after a DELETE, which tells the screen to go back.
+ */
+data class FilmDetailUiState(
+    val film: Film? = null,
+    val isLoading: Boolean = true,
+    val isDeleted: Boolean = false
 )
 
 class FilmViewModel(private val repository: FilmRepository) : ViewModel() {
@@ -123,6 +136,51 @@ class FilmViewModel(private val repository: FilmRepository) : ViewModel() {
             if (existing == null) repository.insert(film) else repository.update(film)
             _formState.update { it?.copy(isSaved = true) }
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Film Detail (P6)
+    // ---------------------------------------------------------------------------------------------
+
+    private val _detailState = MutableStateFlow(FilmDetailUiState())
+
+    /** The film shown on the Detail screen, kept up to date while the screen exists. */
+    val detailState: StateFlow<FilmDetailUiState> = _detailState.asStateFlow()
+
+    private var detailJob: Job? = null
+
+    /**
+     * Starts watching one film. The query keeps running (collect never finishes), so after
+     * Edit or "Mark as watched" the Detail screen shows the new values as soon as you come back.
+     * The job is cancelled automatically with viewModelScope when the screen is popped.
+     */
+    fun startDetail(filmId: Int) {
+        if (detailJob != null) return   // already watching (e.g. after rotation)
+        detailJob = viewModelScope.launch {
+            repository.getFilm(filmId).collect { film ->
+                _detailState.update { it.copy(film = film, isLoading = false) }
+            }
+        }
+    }
+
+    /** DELETEs the film, then marks it deleted so the Detail screen closes. */
+    fun deleteFilm(film: Film) {
+        viewModelScope.launch {
+            repository.delete(film)
+            _detailState.update { it.copy(isDeleted = true) }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Undo after swipe-to-delete (P7)
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * Puts a deleted film back by INSERTing the same object again. Because film.id isn't 0, Room
+     * inserts it with its original id, so it's the same row (same date added, notes, etc.).
+     */
+    fun restoreFilm(film: Film) {
+        viewModelScope.launch { repository.insert(film) }
     }
 
     companion object {

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ic_delete: Delete button in the Film Detail top bar
+    TODO: TEMPORARY PLACEHOLDER. Replace with a Vector Asset Studio export using the same name
+    (File > New > Vector Asset, name "ic_delete", overwrite). Reference: GenAI see prompt (P6) in report
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M5,6h14v2H5zM9,3h6v2H9zM7,9h10l-1,12H8z" />
+</vector>

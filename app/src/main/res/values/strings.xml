@@ -2,7 +2,7 @@
 <!--
     strings.xml (English, default)
     All user-facing text in ReelLog. The Irish translation of every entry is in values-ga/strings.xml.
-    Reference: GenAI see prompt (P3, P4, P5) in report
+    Reference: GenAI see prompt (P3, P4, P5, P6, P7) in report
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">ReelLog</string>
@@ -27,15 +27,13 @@
     <string name="cd_back">Back</string>
 
     <!-- Diary list (P4) -->
-    <string name="diary_empty_title">No films yet. Tap + to log your first one.</string>
+    <string name="diary_empty_title">No films yet</string>
     <string name="diary_empty_message">Tap + to log a film you\'ve watched.</string>
     <!-- Row details, e.g. "28 Nov 2026 · Cinema" -->
     <string name="diary_date_venue">%1$s · %2$s</string>
-    <!-- Rating shown on a diary row until the star component arrives (P7), e.g. "★ 3.5" -->
-    <string name="rating_value">★ %1$s</string>
 
     <!-- Watchlist list (P4) -->
-    <string name="watchlist_empty_title">Your watchlist is empty. Tap + to add a film to watch.</string>
+    <string name="watchlist_empty_title">Your watchlist is empty</string>
     <string name="watchlist_empty_message">Tap + to add films you want to see.</string>
     <string name="watchlist_date_added">Added %1$s</string>
 
@@ -71,6 +69,21 @@
     <string name="action_discard">Discard</string>
     <string name="action_keep_editing">Keep editing</string>
 
-    <!-- Temporary placeholder text for screen stubs (P3); removed as each screen is built -->
-    <string name="stub_film_id">Film ID: %1$d</string>
+    <!-- Film Detail (P6) -->
+    <string name="detail_synopsis">Synopsis</string>
+    <string name="detail_notes">Notes</string>
+    <string name="detail_rewatch">Rewatch</string>
+    <string name="cd_delete_film">Delete film</string>
+    <string name="delete_title">Delete this film?</string>
+    <!-- %1$s = film title -->
+    <string name="delete_message">\u201C%1$s\u201D will be removed from ReelLog. This can\u2019t be undone.</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Star rating and swipe-to-delete (P7) -->
+    <!-- Read by TalkBack for the star rating, e.g. "Rating: 3.5 out of 5" -->
+    <string name="rating_spoken">Rating: %1$s out of 5</string>
+    <string name="rating_spoken_none">Rating: not rated yet</string>
+    <!-- Snackbar after swiping a film away; %1$s = film title -->
+    <string name="film_deleted">\u201C%1$s\u201D deleted</string>
+    <string name="action_undo">Undo</string>
 </resources>

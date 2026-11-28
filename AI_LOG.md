@@ -754,3 +754,53 @@ strings. No other changes. Build passed.
 
 - Final run-through on my phone of every screen and feature (add via search and manually, edit, mark watched, delete + undo, shake, Irish, dark mode) with Logcat filtered to the app: no crashes or errors.
 - Reviewed the cleanup: header comments on every file, the unused backup_rules.xml template file removed, and the kept placeholder drawables marked as intentional.
+
+---
+
+## After P12 — Screencast script, viva crib sheet and requirements checklist
+
+**Prompt:**
+> ## After P12, give me
+>
+> 1. **Screencast script (1–3 min, narrated)** that shows every deliverable in order: CRUD (insert, list, update, delete + undo), TMDB search + offline fallback, shake pick, star rating, swipe, Irish language switch, dark mode, TalkBack reading a row, Theme Builder + Vector Asset proof.
+> 2. **Viva crib sheet**: architecture in 5 sentences; how a film goes from the Save tap to the Diary list; why Flow/StateFlow; why the sensor is unregistered; how the API key is kept out of GitHub; what I'd do next (Tag table many-to-many, export/backup).
+> 3. A checklist mapping each brief requirement to the file(s) that satisfy it.
+
+**Summary of output:**
+- `FINAL_DELIVERABLES.md` (new), with three parts:
+  1. **Screencast script:** about 2:45, with a setup checklist and a timed table of what's on screen and what to
+     say, in the requested order.
+  2. **Viva crib sheet:** the five items asked for, traced through the real function names, plus quick answers to
+     likely follow-ups.
+  3. **Requirements → files checklist:** covers the master prompt's requirements. ⚠️ marks the documented
+     differences (P8a redesign, decorative row posters, crossfade instead of shared element, 5 kept
+     placeholders and the template app icon).
+- Facts checked against the code, DESIGN_CHANGES and the git history. No app code changed, so no build was needed.
+
+**Files touched:** `FINAL_DELIVERABLES.md` (new), `AI_LOG.md`
+
+**My changes:**
+
+---
+
+## P13 — Per-app language support
+
+**Prompt:**
+> add per language support
+
+**Summary of output:**
+- Turned on Android 13+ per-app language. `app/build.gradle.kts` sets `androidResources { generateLocaleConfig = true }`,
+  and the new `res/resources.properties` (`unqualifiedResLocale=en`) says the default `values` folder is English.
+  AGP generates a locale list (`en`, `ga`) and adds `android:localeConfig` to the merged manifest. Android then
+  shows Settings → Apps → ReelLog → Language. No Kotlin code or new strings were needed (minSdk 33).
+- Tested on the emulator by setting only ReelLog to Irish (`cmd locale set-app-locales … ga`). The tabs, content
+  descriptions and dates showed in Irish while the phone stayed in English, and the app was then set back to follow
+  the system language.
+- `DESIGN_CHANGES.md`: new P13 section (an extra, not in the design). `FINAL_DELIVERABLES.md`: checklist row added,
+  and per-app language removed from "what I'd do next".
+- Build and lint: passed (0 errors; the same 9 version warnings from the fixed constraints).
+
+**Files touched:** `app/build.gradle.kts`, `res/resources.properties` (new), `DESIGN_CHANGES.md`,
+`FINAL_DELIVERABLES.md`, `AI_LOG.md`
+
+**My changes:**

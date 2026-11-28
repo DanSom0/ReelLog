@@ -372,6 +372,22 @@ and memory + disk caching, and serialization 1.9 covers everything needed for TM
 
 ---
 
+## P13
+
+### Per-app language (extra, after P12)
+- **Not in the design:** added so Irish can be chosen for ReelLog alone, under **Settings → Apps → ReelLog →
+  Language**, without switching the whole phone to Irish. It also makes the Irish part of the screencast quicker.
+- **How:** `androidResources { generateLocaleConfig = true }` in `app/build.gradle.kts`, plus
+  `res/resources.properties` (`unqualifiedResLocale=en`). At build time AGP generates a locale list from the
+  `values` (English) and `values-ga` (Irish) folders and adds `android:localeConfig` to the manifest. minSdk 33
+  means the framework's per-app language support (Android 13) is always there, so no AppCompat or code is needed.
+- **No in-app language picker.** The system setting is the standard Android 13+ place for this, and a picker would
+  add a screen and strings to maintain. It could be added later with `LocaleManager.applicationLocales`.
+- Tested on the emulator: with only ReelLog set to `ga`, the tabs, TalkBack descriptions and dates
+  ("28 Samhain 2026") switch to Irish while the phone stays in English. Afterwards it was set back to follow the system.
+
+---
+
 ## Placeholder drawables to replace (Vector Asset Studio, P10)
 
 Temporary placeholder vectors created so the app builds before the real assets exist. Each file has a

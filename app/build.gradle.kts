@@ -2,7 +2,8 @@
 // Applies the Android, Compose, serialization, KSP and Room plugins, sets the SDK levels,
 // exposes the TMDB API key through BuildConfig, and lists the app's dependencies
 // (all versions come from gradle/libs.versions.toml).
-// Reference: GenAI see prompt (P1) in report
+// P13: generateLocaleConfig turns on Android 13's per-app language setting (English / Gaeilge).
+// Reference: GenAI see prompt (P1, P13) in report
 import java.util.Properties
 
 plugins {
@@ -56,6 +57,15 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true // needed for BuildConfig.TMDB_API_KEY (off by default)
+    }
+
+    // Per-app language (P13): AGP lists the languages the app has (values = English from
+    // res/resources.properties, values-ga = Irish) in a generated locale_config.xml and adds
+    // android:localeConfig to the manifest. Android then shows Settings > Apps > ReelLog > Language,
+    // so ReelLog can be in Irish while the rest of the phone stays in English. A new values-xx
+    // folder is picked up automatically.
+    androidResources {
+        generateLocaleConfig = true
     }
 }
 
